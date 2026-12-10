@@ -1,5 +1,11 @@
 # Ændringer
 
+## 1.9.2 (2026-12-10)
+
+Saldoen regnes nu som i InterFlex. Testet mod en hel måned fra InterFlex' Month Journal (november 2026), hvor alle dage nu giver samme saldo:
+- Netto pr. dag rundes til hele hundrededele af en time, før den lægges til saldoen, ligesom InterFlex gør. Før kunne saldoen glide 0,01 time ad gangen.
+- Standarden for "Pause i alt over 9 timer" er nu 30 min, som i InterFlex (før 45 min). Har du selv gemt 45 under Indstillinger → Arbejdstid, så ret den til 30.
+
 ## 1.9.1 (2026-12-10)
 
 - "Flex dag for dag": kolonnen med den samlede flexsaldo efter hver dag hedder nu "Flexsaldo" og står med fed skrift, så den er nem at finde.
