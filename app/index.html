@@ -344,7 +344,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
 <script>
 "use strict";
 /* ---------- config ---------- */
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.9.1';
 const CFG=Object.assign({googleClientId:'',msClientId:'',msTenant:'organizations',cloudFile:'Apps/Flexregnskab/flexregnskab.json'},window.FLEX_CONFIG||{});
 const MSAL_URL='https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
 const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -953,13 +953,13 @@ function renderDays(){
   $('dayPrev').disabled=dayM===0&&!OV_YEARS.includes(y-1);
   $('dayNext').disabled=y>NOW_Y||(y===NOW_Y&&dayM>=curM);
   if(!days.length){$('dayTbl').innerHTML=`<tbody><tr><td class="muted" style="padding:18px 22px">Ingen dage i ${MONTHS[dayM]} ${y} endnu.</td></tr></tbody>`;return}
-  $('dayTbl').innerHTML=`<thead><tr><th>Dato</th><th class="hm2">Mødt</th><th class="hm2">Gået</th><th class="r">Netto</th><th class="r hm2">Norm</th><th class="r">Flex</th><th class="r">Saldo</th><th class="hm2">Type</th></tr></thead><tbody>`+
+  $('dayTbl').innerHTML=`<thead><tr><th>Dato</th><th class="hm2">Mødt</th><th class="hm2">Gået</th><th class="r">Netto</th><th class="r hm2">Norm</th><th class="r">Flex</th><th class="r" title="Samlet flexsaldo efter dagen, i timer">Flexsaldo</th><th class="hm2">Type</th></tr></thead><tbody>`+
     days.map(x=>{const r=x.r||{},[ty,cl]=payType(x);
       return `<tr class="${x.we?'we':''}${x.iso===today?' today':''}"><td><b>${WD[x.wd]}</b> <span class="n">${+x.iso.slice(8)}/${+x.iso.slice(5,7)}</span></td>`+
         `<td class="n hm2">${r.start||''}</td><td class="n hm2">${r.end||''}</td><td class="r n">${x.brutto!=null?f2(x.netto):''}</td>`+
         `<td class="r n hm2">${x.open?'':f2(x.norm)}</td><td class="r n ${shown(x)?sgn(x.flex):''}">${shown(x)?fs(x.flex):''}</td>`+
-        `<td class="r n ${sgn(x.saldo)}">${x.fut||x.saldo==null?'':fs(x.saldo)}</td><td class="hm2">${ty?`<span class="pill ${cl}">${esc(ty)}</span>`:''}</td></tr>`}).join('')+
-    `</tbody><tfoot><tr><td>I alt</td><td class="hm2"></td><td class="hm2"></td><td class="r n">${f2(net)}</td><td class="r n hm2">${f2(norm)}</td><td class="r n ${sgn(flex)}">${fs(flex)}</td><td class="r n ${lastS?sgn(lastS.saldo):''}">${lastS?fs(lastS.saldo):''}</td><td class="hm2"></td></tr></tfoot>`;
+        `<td class="r n ${sgn(x.saldo)}"><b>${x.fut||x.saldo==null?'':fs(x.saldo)}</b></td><td class="hm2">${ty?`<span class="pill ${cl}">${esc(ty)}</span>`:''}</td></tr>`}).join('')+
+    `</tbody><tfoot><tr><td>I alt</td><td class="hm2"></td><td class="hm2"></td><td class="r n">${f2(net)}</td><td class="r n hm2">${f2(norm)}</td><td class="r n ${sgn(flex)}">${fs(flex)}</td><td class="r n ${lastS?sgn(lastS.saldo):''}"><b>${lastS?fs(lastS.saldo):''}</b></td><td class="hm2"></td></tr></tfoot>`;
 }
 function dayStep(d){
   let m=dayM+d,y=viewYear;if(m<0){m=11;y--}else if(m>11){m=0;y++}

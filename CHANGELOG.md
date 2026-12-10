@@ -1,5 +1,9 @@
 # Ændringer
 
+## 1.9.1 (2026-12-10)
+
+- "Flex dag for dag": kolonnen med den samlede flexsaldo efter hver dag hedder nu "Flexsaldo" og står med fed skrift, så den er nem at finde.
+
 ## 1.9.0 (2026-12-10)
 
 - Nyt kort "Flex dag for dag" under Overblik: hver dag i måneden med netto, normtid, dagens flex og flexsaldoen efter dagen. Bladr mellem måneder med ‹ ›, og "Aktuel" springer tilbage til denne måned. På telefonen vises dato, netto, flex og saldo.
