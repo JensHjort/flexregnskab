@@ -1,5 +1,9 @@
 # Ændringer
 
+## 1.9.0 (2026-12-10)
+
+- Nyt kort "Flex dag for dag" under Overblik: hver dag i måneden med netto, normtid, dagens flex og flexsaldoen efter dagen. Bladr mellem måneder med ‹ ›, og "Aktuel" springer tilbage til denne måned. På telefonen vises dato, netto, flex og saldo.
+
 ## 1.8.0 (2026-11-13)
 
 - Ny sektion "Lønperiode" under Overblik til at tjekke lønsedlen. Standard er den 21. til den 20. måneden efter, og startdagen kan ændres under Indstillinger.
