@@ -170,6 +170,9 @@ tr.fut td{color:var(--faint)}
 .slip{padding:16px 22px;border-bottom:1px solid var(--line)}
 .slip .small{font-size:13px}
 .slip ul{margin:6px 0;padding-left:20px}
+.slip td:first-child{white-space:normal}.slip .row.spread{flex-wrap:nowrap}
+@media (max-width:640px){.slip{padding:14px 16px}.slip td,.slip th{padding:8px 6px;font-size:14px}.slip td .small{display:none}.slip .lg{display:none}.slip td,.slip th{padding:8px 4px}}
+.slip .sm{display:none}@media (max-width:640px){.slip .sm{display:inline}}
 .slip h3{font-size:16px;font-weight:700;margin:0 0 4px}
 .slip .tframe{margin:10px 0}
 .slip td.ok{color:var(--pos);font-weight:600}.slip td.bad{color:var(--neg);font-weight:600}
@@ -1009,7 +1012,7 @@ function renderSlip(){
     ['Feriefridage (timer)','2500 Udbetaling feriefritimer',h('2500'),a.feriefri],
     ['Betalte timer i alt','timer på lønlinjerne, med beløbets fortegn',hourRows.reduce((t,r)=>t+Math.abs(r.timer)*(r.belob!=null&&r.belob<0?-1:1),0),a.betalt]];
   const row=([lbl,src,v,app],i)=>{const d=v-app,ok=Math.abs(d)<0.005,rnd=!ok&&Math.abs(d)<0.0151,f=i===1?fs:f2;
-    return `<tr><td><b>${lbl}</b><br><span class="small muted">${src}</span></td><td class="r n">${f(v)}</td><td class="r n">${f(app)}</td><td class="r n ${ok||rnd?'ok':'bad'}">${ok?'Passer':rnd?'Passer (afrunding '+fs(d)+')':fs(d)}</td></tr>`};
+    return `<tr><td><b>${lbl}</b><br><span class="small muted">${src}</span></td><td class="r n">${f(v)}</td><td class="r n">${f(app)}</td><td class="r n ${ok||rnd?'ok':'bad'}">${ok?'<span class="lg">Passer</span><span class="sm">✓</span>':rnd?'<span class="lg">Passer (afrunding '+fs(d)+')</span><span class="sm">✓</span>':fs(d)}</td></tr>`};
   const math=s.rows.filter(r=>r.timer!=null&&r.sats!=null&&r.belob!=null&&Math.abs(Math.abs(r.timer*r.sats)-Math.abs(r.belob))>0.015);
   const sats=(s.rows.find(r=>r.code==='2000')||{}).sats;
   const warn=[];
@@ -1024,7 +1027,7 @@ function renderSlip(){
   box.hidden=false;
   box.innerHTML=`<div class="slip"><div class="row spread"><h3>Lønseddel ${shortD(s.start)} – ${shortD(s.end)} ${s.end.slice(0,4)}</h3><button class="ghost" id="slipClose">Luk</button></div>
     <p class="small muted">Lønsedlen er kun læst her i browseren. Den er ikke sendt nogen steder og er ikke gemt. Når du lukker den eller siden, er den væk.</p>
-    <div class="tframe"><table><thead><tr><th></th><th class="r">Lønseddel</th><th class="r">Appen</th><th class="r">Forskel</th></tr></thead><tbody>${cmp.map(row).join('')}</tbody></table></div>
+    <div class="tframe"><table><thead><tr><th></th><th class="r">Løn<span class="lg">seddel</span></th><th class="r">App<span class="lg">en</span></th><th class="r"><span class="lg">Forskel</span><span class="sm">±</span></th></tr></thead><tbody>${cmp.map(row).join('')}</tbody></table></div>
     <p class="small">${[sats!=null?`Timesats ${f2(sats)} kr.`:'',s.udbetalt!=null?`Udbetalt ${s.udbetalt.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2})} kr.`:'',
       s.ferieRest!=null?`Ferie rest ${f2(s.ferieRest)} timer`:'',s.feriefri!=null?`feriefri-saldo ${f2(s.feriefri)} timer`:'',a.ferie?`ferie i perioden ifølge appen ${f2(a.ferie)} timer`:''].filter(Boolean).join(' · ')}</p>
     ${warn.length?`<ul class="small">${warn.map(w=>`<li>${w}</li>`).join('')}</ul>`:''}
