@@ -1,5 +1,10 @@
 # Ændringer
 
+## 1.11.0 (2026-12-11)
+
+- Nyt kort "Sammenlign med InterFlex" under Overblik, under "Flex dag for dag". Vælg en Month Journal gemt fra InterFlex, og appen regner saldoen selv ud fra tiderne og stiller den op mod InterFlex' Balance dag for dag. Dage, hvor en forskel opstår, står med rødt og en forklaring, fx "netto 9,00 mod InterFlex 9,25 (pause 45 min efter appens regel)". Journalen læses kun i browseren og bliver ikke importeret, sendt eller gemt.
+- Samme sammenligning som kommandolinje: `node tools/interflex-compare.mjs` (se `tools/README.md`). Den bruger appens egen kode, så de to altid regner ens.
+
 ## 1.9.2 (2026-12-10)
 
 Saldoen regnes nu som i InterFlex. Testet mod en hel måned fra InterFlex' Month Journal (november 2026), hvor alle dage nu giver samme saldo:

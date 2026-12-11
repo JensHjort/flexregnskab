@@ -2,6 +2,8 @@
 
 ## InterFlex-sammenligning
 
+Den samme sammenligning findes i appen under **Overblik → Sammenlign med InterFlex**. Scriptet her er til, når du vil køre den uden browser, gemme resultatet som CSV eller prøve en anden pauseregel.
+
 `interflex-compare.mjs` regner flexsaldoen med appens egen beregning og stiller den op dag for dag mod InterFlex' "Balance". Dage, hvor saldoen ikke stemmer, markeres med `<<`, og kolonnen "Hvorfor" siger, om det er netto (pauseregel), normtid eller noget tredje.
 
 Kræver [Node.js](https://nodejs.org) 18 eller nyere. Ingen installation ud over det.

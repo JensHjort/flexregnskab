@@ -39,7 +39,7 @@ const NEEDED=['const WD=','const MONTHS=','const NOW_Y=','const pad=','const iso
   'const HOL_CACHE=','function easter(','function holidays(','const holidayOf=','const S=','const rebuildRows=','const monthKey=',
   'function normSettings(','function splitCsv(','function parseCsv(','function absClass(','let CALC=','function compute(',
   'function autoPause(','let payOffset=','const HD=','function findCols(','function xDate(','function xTime(','function xPause(',
-  'function parseMonthJournal(','function journalToRow(','const BM_MARK='];
+  'function parseMonthJournal(','function journalToRow(','function ifxCompare(','function ifxCompareRows(','const BM_MARK='];
 function loadApp(){
   const html=fs.readFileSync(APP_HTML,'utf8');
   const m=/<script>\s*"use strict";([\s\S]*?)<\/script>/.exec(html);
@@ -60,7 +60,7 @@ function loadApp(){
   const ctx=vm.createContext({console});
   vm.runInContext('"use strict";'+prelude+picked.join('\n')+`
     globalThis.APP={S,DEF,BM_MARK,BM_SEP,todayISO,addDays,wdOf,WD,pnum,f2,fs,normSettings,rebuildRows,monthKey,
-      parseCsv,parseMonthJournal,journalToRow,autoPause,compute,toMin};`,ctx,{filename:'app/index.html'});
+      parseCsv,parseMonthJournal,ifxCompare,ifxCompareRows};`,ctx,{filename:'app/index.html'});
   ctx.APP.version=version;
   return ctx.APP;
 }
@@ -109,59 +109,22 @@ function main(){
   settings=A.normSettings({...(settings||{}),...Object.fromEntries(Object.entries(opt.set).map(([k,v])=>[k,A.pnum(v)]))});
   const inRange=iso=>iso<today&&(!opt.from||iso>=opt.from)&&(!opt.to||iso<=opt.to);
 
-  // InterFlex' side of each day, and the app rows the app itself would hold for it (without InterFlex' balance).
-  const ifx=new Map(),rows={};let source;
+  // The comparison itself is the app's own (ifxCompare in app/index.html), the same as the card in Overblik.
+  let source,res;
   if(journalDays.size){
     source='Month Journal fra InterFlex';
-    for(const d of [...journalDays.values()].sort((a,b)=>a.iso<b.iso?-1:1)){
-      if(d.iso>=today)continue;
-      const row=A.journalToRow(d,null,settings);
-      // Simple days: let the app's own lunch rule decide, so a wrong rule shows up. Other days keep InterFlex' pause, as the import does.
-      const simple=d.work.length===1&&!d.abs.some(a=>a.st||a.en);
-      if(!opt.importPause&&simple)delete row.pause;
-      delete row.saldo;rows[d.iso]=row;
-      ifx.set(d.iso,{actual:d.actual,norm:d.norm,saldo:d.saldo,simple,reason:d.abs.map(a=>a.reason).join(', ')});
-    }
+    res=A.ifxCompare([...journalDays.values()].filter(d=>inRange(d.iso)),settings,opt.importPause);
   }else if(csvRows){
     source='InterFlex-saldo gemt i datafilen';
+    const rows={},ifx=new Map();
     for(const iso of Object.keys(csvRows).sort()){const r={...csvRows[iso]};
-      if(r.saldo!=null&&iso<today)ifx.set(iso,{actual:r.sysActual??null,norm:null,saldo:r.saldo,simple:true,reason:''});
+      if(r.saldo!=null&&inRange(iso))ifx.set(iso,{actual:r.sysActual??null,norm:null,saldo:r.saldo,reason:''});
       delete r.saldo;rows[iso]=r;}
+    res=A.ifxCompareRows(rows,ifx,settings);
   }else fail('Ingen data at sammenligne.');
-
-  const days=[...ifx.keys()].filter(inRange).filter(iso=>ifx.get(iso).saldo!=null).sort();
-  if(days.length<2)fail('Der skal være mindst to dage med InterFlex-saldo i perioden.');
-  // Anchor: the app starts from InterFlex' balance at the end of the first day and then calculates on its own.
-  const anchor=days[0];
-  A.S.settings={...settings,startDate:A.addDays(anchor,1),startFlex:ifx.get(anchor).saldo};
-  A.S.months={};for(const iso in rows)(A.S.months[A.monthKey(iso)]=A.S.months[A.monthKey(iso)]||{})[iso]=rows[iso];
-  A.rebuildRows();
-  const calc=A.compute();
-
-  const r2=n=>n==null?null:Math.round(n*100)/100,num=n=>n==null?'':A.f2(n),sg=n=>n==null?'':A.fs(n)||'0,00';
-  const out=[];let prev=ifx.get(anchor).saldo,prevIso=anchor,appSaldo=prev,bad=0,firstBad=null;
-  for(const iso of days.slice(1)){
-    const x=calc[iso],i=ifx.get(iso),r=x.r||{};
-    // A gap (days without InterFlex' balance in between): start again from InterFlex' balance, since those days are unknown.
-    const gap=iso!==A.addDays(prevIso,1);prevIso=iso;
-    const ifDelta=r2(i.saldo-prev);prev=i.saldo;
-    appSaldo=gap?i.saldo:appSaldo+x.flex;
-    const diff=r2(appSaldo-i.saldo),dayDiff=gap?0:r2(x.flex-ifDelta);
-    const why=[];
-    if(gap)why.push('starter forfra fra InterFlex\' saldo efter dage uden data');
-    else if(Math.abs(dayDiff)>=0.005){
-      if(i.actual!=null&&Math.abs(r2(x.netto)-i.actual)>=0.005)why.push(`netto ${num(x.netto)} mod InterFlex ${num(i.actual)}`+(x.brutto!=null?` (pause ${x.pause} min${x.manual!=null?' fra InterFlex':' efter appens regel'})`:''));
-      if(i.norm!=null&&Math.abs(x.norm-i.norm)>=0.005&&!(x.norm===0&&Math.abs(r2(i.actual-ifDelta))<0.005))why.push(`normtid ${num(x.norm)} mod InterFlex ${num(i.norm)}`);
-      if(x.iflxMiss)why.push('mangler stempling i InterFlex');
-      if(!why.length)why.push(`dagens flex ${sg(x.flex)} mod InterFlex ${sg(ifDelta)}`);
-    }
-    const ok=Math.abs(diff)<0.005&&Math.abs(dayDiff)<0.005;
-    if(!ok&&!why.length)why.push('følger af en tidligere dag');
-    if(!ok){bad++;firstBad=firstBad||iso}
-    out.push({iso,wd:A.WD[x.wd],tider:r.start||r.end?`${r.start||'?'}-${r.end||'?'}`:'',fravaer:i.reason||r.absence||x.hol||'',
-      ifAct:i.actual,appNet:x.brutto!=null?r2(x.netto):0,ifNorm:i.norm,appNorm:x.norm,ifDelta,appFlex:r2(x.flex),
-      ifSaldo:i.saldo,appSaldo:r2(appSaldo),diff,dayDiff,ok,why:why.join('; ')});
-  }
+  if(!res)fail('Der skal være mindst to dage med InterFlex-saldo i perioden.');
+  const out=res.days.map(o=>({...o,wd:A.WD[o.wd]})),bad=res.bad,firstBad=res.firstBad;
+  const num=n=>n==null?'':A.f2(n),sg=n=>n==null?'':A.fs(n)||'0,00';
 
   // Table
   const cols=[['Dato','iso'],['Dag','wd'],['Tider','tider'],['Fravær','fravaer'],['IF faktisk','ifAct',num],['App netto','appNet',num],
@@ -172,11 +135,11 @@ function main(){
   const w=cols.map(([h],c)=>Math.max(h.length,...cells.map(r=>r[c].length)));
   const right=new Set([4,5,6,7,8,9,10,11,12]);
   const line=r=>r.map((v,c)=>c===r.length-1?v:right.has(c)?v.padStart(w[c]):v.padEnd(w[c])).join('  ').trimEnd();
-  const st=A.S.settings;
+  const st=settings;
   console.log(`InterFlex-sammenligning med Flexregnskab ${A.version}`);
   console.log(`Kilde: ${source}. Pauseregel: ${st.p6} min over ${A.f2(A.pnum(st.pauseFrom)??6)} t, ${st.p9} min over 9 t`+
     (opt.importPause?', InterFlex\' pause bruges på alle dage.':', InterFlex\' pause kun på dage med flere stemplinger eller delvist fravær.'));
-  console.log(`Start: InterFlex-saldo ${A.f2(ifx.get(anchor).saldo)} ved udgangen af ${anchor}. Derefter regner appen selv.\n`);
+  console.log(`Start: InterFlex-saldo ${A.f2(res.anchorSaldo)} ved udgangen af ${res.anchor}. Derefter regner appen selv.\n`);
   console.log(line(cols.map(c=>c[0])));
   console.log(line(w.map(n=>'-'.repeat(n))));
   for(const r of cells)console.log(line(r));
