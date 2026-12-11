@@ -1,5 +1,14 @@
 # Ændringer
 
+## 1.11.1 (2026-12-11)
+
+- "Tjek lønseddel" tjekker nu også ferien. Vælg lønsedlen og den for perioden før (du kan vælge flere PDF'er på én gang), så sammenligner appen:
+  - Ferie holdt: faldet i "Ferie rest" fra forrige lønseddel mod ferietimerne i appen.
+  - Feriefridage brugt: faldet i feriefri-saldoen mod feriefridagene i appen.
+  - Er "Ferie rest" steget (fx ved nyt ferieår), står der en forklaring.
+- Ferie rest vises også i dage, og afspadsering, seniorfridage og ferie uden løn vises, hvis lønsedlen har dem.
+- Med flere lønsedler valgt følger lønsedlen lønperioden, når du bladrer med ‹ ›. Alle lønsedler ligger stadig kun i browserens hukommelse og forsvinder ved "Luk" eller når siden lukkes.
+
 ## 1.11.0 (2026-12-11)
 
 - Nyt kort "Sammenlign med InterFlex" under Overblik, under "Flex dag for dag". Vælg en Month Journal gemt fra InterFlex, og appen regner saldoen selv ud fra tiderne og stiller den op mod InterFlex' Balance dag for dag. Dage, hvor en forskel opstår, står med rødt og en forklaring, fx "netto 9,00 mod InterFlex 9,25 (pause 45 min efter appens regel)". Journalen læses kun i browseren og bliver ikke importeret, sendt eller gemt.
