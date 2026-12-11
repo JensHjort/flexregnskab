@@ -155,7 +155,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--bg)}
 tr.fut td{color:var(--faint)}
 .bar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle}
 .paystats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));border-bottom:1px solid var(--line)}
-.ps{padding:14px 22px;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line)}
+.ps{padding:14px 22px;display:flex;flex-direction:column;gap:2px}
 .ps .v{font-family:var(--mono);font-size:22px;font-weight:500;letter-spacing:-.02em}
 .ps .s{font-size:13px;color:var(--muted)}
 #payDaysBox summary{padding:14px 22px;color:var(--accent)}
@@ -166,16 +166,28 @@ tr.fut td{color:var(--faint)}
 .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--bg);color:var(--muted)}
 .pill.ferie{background:var(--pos-soft);color:var(--pos)}.pill.syg{background:var(--neg-soft);color:var(--neg)}
 .pill.flex{background:#fff6d6;color:#8a6500}.pill.fri{background:var(--accent-soft);color:var(--accent)}
-@media (max-width:640px){.ps{padding:12px 16px}.ps .v{font-size:19px}#payTbl .hm2,#dayTbl .hm2{display:none}.paynav .rng{order:4;flex-basis:100%;margin:0}.paynav .wk{order:-1}.paynav #payNow,.paynav #dayNow{margin-left:auto}}
-#cmpBox .sum{padding:14px 22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+@media (max-width:640px){.paystats{grid-template-columns:1fr 1fr;padding:4px 0}.ps{padding:8px 16px}.ps .v{font-size:19px}#payTbl .hm2,#dayTbl .hm2{display:none}.paynav .rng{order:4;flex-basis:100%;margin:0}.paynav .wk{order:-1}.paynav #payNow,.paynav #dayNow{margin-left:auto}}
+.cmpnav .wk{order:-1!important}.cmpnav #cmpClose{margin-left:auto}.sum .ind{margin-left:28px}.sum label{flex-wrap:nowrap}
+@media (max-width:640px){.sum .ind,.sum .verdict-sub{margin-left:0}}
+.cmphead{display:flex;flex-direction:column;gap:12px}
+.cmphead ol{padding-left:20px;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.cmphead summary,.slip summary{color:var(--accent);font-size:14.5px}
+.cmpsm{display:none}@media (max-width:640px){.cmpsm{display:inline}}
+.verdict{font-size:16px;font-weight:600;display:flex;gap:8px;align-items:baseline}.verdict.ok{color:var(--pos)}.verdict.bad{color:var(--neg)}
+.verdict .ico{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;color:#fff;flex:none;transform:translateY(3px)}
+.verdict.ok .ico{background:var(--pos)}.verdict.bad .ico{background:var(--neg)}
+.verdict-sub{font-size:14px;color:var(--ink);margin:2px 0 0 28px}
+#cmpBox .sum{padding:14px 22px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 #cmpBox .sum b.pos{color:var(--pos)}#cmpBox .sum b.neg{color:var(--neg)}
 #cmpTbl td,#cmpTbl th{padding:8px 12px;font-size:14px}#cmpTbl tbody tr{cursor:default}
 #cmpTbl tr.we td{background:#fbfbfc;color:var(--muted)}
 #cmpTbl tr.bad td{background:var(--neg-soft)}#cmpTbl td.why{white-space:normal;min-width:16ch;font-size:13px;color:var(--neg)}
-#cmpTbl tr.smrow{display:none}#cmpTbl tr.smrow td{border-top:0;padding-top:0}
+#cmpTbl tr.smrow{display:none}@media (max-width:640px){.cmpbm{display:none!important}}#cmpTbl th.why{color:var(--faint)}#cmpTbl tr.smrow td{border-top:0;padding-top:0}
 @media (max-width:640px){#cmpTbl tr.smrow{display:table-row}#cmpBox .sum{padding:12px 16px}#cmpTbl .hm2{display:none}#cmpTbl td,#cmpTbl th{padding:8px 6px}}
 .slip{padding:16px 22px;border-bottom:1px solid var(--line)}
 .slip .small{font-size:13px}
+.slipnav{gap:6px;margin:8px 0 12px}.slip .slipGo{font-size:13px;padding:3px 10px;border-radius:99px;font-weight:600}.slip .slipGo.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.slip .verdict-sub{margin-bottom:4px}.slip tr.grp th{padding-top:18px;color:var(--muted)}
 .slip ul{margin:6px 0;padding-left:20px}
 .slip td:first-child{white-space:normal}.slip .row.spread{flex-wrap:nowrap}
 @media (max-width:640px){.slip{padding:14px 16px}.slip td,.slip th{padding:8px 6px;font-size:14px}.slip td .small{display:none}.slip .lg{display:none}.slip td,.slip th{padding:8px 4px}}
@@ -263,7 +275,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
         <summary>Vis dagene i perioden</summary>
         <div class="tframe"><table id="payTbl"></table></div>
       </details>
-      <div class="row" style="padding:4px 22px 18px"><button id="payXlsx">Hent perioden som Excel</button><button class="ghost" id="slipBtn">Tjek lønseddel (PDF)</button><input type="file" id="slipFile" accept="application/pdf,.pdf" hidden><span class="note" id="payNote"></span></div>
+      <div class="row" style="padding:4px 22px 18px"><button id="payXlsx">Hent perioden som Excel</button><button id="slipBtn">Tjek lønseddel (PDF)…</button><input type="file" id="slipFile" accept="application/pdf,.pdf" multiple hidden><span class="note" id="payNote"></span></div>
     </div>
     <div class="card">
       <div class="pad" style="padding-bottom:0"><span class="label">Flexsaldo gennem året</span></div>
@@ -279,10 +291,17 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
       <div class="tframe"><table id="dayTbl"></table></div>
     </div>
     <div class="card" id="cmpCard">
-      <div class="pad">
-        <span class="label">Sammenlign med InterFlex</span>
-        <p class="note" style="margin-top:6px">Tjek om appen regner flexsaldoen som InterFlex. Vælg en Month Journal, som du har gemt fra InterFlex (Ctrl+S). Appen regner saldoen selv ud fra tiderne og stiller den op mod InterFlex' Balance dag for dag. Journalen læses kun her i browseren. Den bliver ikke importeret, sendt eller gemt.</p>
-        <div class="row" style="margin-top:12px"><button class="ghost" id="cmpBtn">Vælg Month Journal…</button><input type="file" id="cmpFile" accept=".html,.htm,.txt,text/html,text/plain" multiple hidden></div>
+      <div class="weeknav cmpnav"><span class="wk">Sammenlign med InterFlex</span><span class="rng"></span><button class="ghost" id="cmpClose" hidden>Luk</button></div>
+      <div class="pad cmphead">
+        <p class="note">Tjek, at appen regner flexsaldoen præcis som InterFlex, dag for dag. Journalen læses kun her i browseren: intet importeres eller gemmes, og dine registreringer røres ikke.</p>
+        <details class="cmpbm" id="cmpHow" open><summary>Sådan henter du journalen</summary>
+        <ol class="note">
+          <li>Træk knappen op i din favoritlinje (kun første gang). Det er et andet bogmærke end det til import.
+            <div class="row" style="margin-top:8px"><a class="btn primary" id="cmpBmLink" href="#" title="Træk mig op i favoritlinjen">⤓ Sammenlign med InterFlex</a><button class="ghost" id="cmpBmCopy">Kopiér koden i stedet</button></div></li>
+          <li>Åbn <b>Month Journal</b> i InterFlex, og klik på bogmærket. Det henter alle de måneder, InterFlex viser.</li>
+          <li id="cmpBmStep3">Appen åbner af sig selv med sammenligningen her.</li>
+        </ol></details>
+        <div class="row"><button id="cmpBtn">Vælg en gemt Month Journal…</button><input type="file" id="cmpFile" accept=".html,.htm,.txt,text/html,text/plain" multiple hidden><span class="note cmpsm" style="font-size:13px">Bogmærket virker kun på en computer.</span></div>
       </div>
       <div id="cmpBox" hidden></div>
     </div>
@@ -370,7 +389,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
 <script>
 "use strict";
 /* ---------- config ---------- */
-const APP_VERSION='1.11.0';
+const APP_VERSION='1.12.1';
 const CFG=Object.assign({googleClientId:'',msClientId:'',msTenant:'organizations',cloudFile:'Apps/Flexregnskab/flexregnskab.json'},window.FLEX_CONFIG||{});
 const MSAL_URL='https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
 const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -971,8 +990,8 @@ async function payXlsx(){
 }
 /* ---------- Tjek lønseddel ----------
    The payslip PDF is read here in the browser only. It is never uploaded, stored or cached:
-   the parsed figures live in the variable SLIP until the page is closed or "Luk" is pressed. */
-let SLIP=null;
+   the parsed figures live in the map SLIPS until the page is closed or "Luk" is pressed. */
+const SLIPS=new Map();let SLIP_KEY=null;
 const slipNum=t=>{t=String(t||'').trim();if(!/\d/.test(t)||/%/.test(t))return null;const neg=/-$/.test(t);const v=parseFloat(t.replace(/-$/,'').replace(/\./g,'').replace(',','.'));return isNaN(v)?null:neg?-v:v};
 const dkIso=(d,m,y)=>`${y}-${m}-${d}`;
 async function slipText(buf){
@@ -997,7 +1016,8 @@ function parseSlip(lines){
   const m=(re)=>{const x=re.exec(txt);return x?slipNum(x[1]):null};
   return{start:dkIso(p[1],p[2],p[3]),end:dkIso(p[4],p[5],p[6]),rows,
     udbetalt:m(/Overført til konto[^\n]*\|\s*([\d.,]+-?)\s*\|\s*$/m),
-    ferieRest:m(/\|\s*Ferie rest\s+([\d.,]+-?)\s*\|/),feriefri:m(/\|\s*Feriefri\s+([\d.,]+-?)\s*\|/)};
+    ferieRest:m(/\|\s*Ferie rest\s+([\d.,]+-?)\s*\|/),feriefri:m(/\|\s*Feriefri\s+([\d.,]+-?)\s*\|/),
+    afs:m(/\|\s*Afs\. saldi\s+([\d.,]+-?)\s*\|/),senior:m(/^\|\s*Seniorfridage\s+([\d.,]+-?)\s*\|/m),uden:m(/\|\s*Ferie uden løn\s+([\d.,]+-?)\s*\|/)};
 }
 const isFeriefri=r=>/feriefri/i.test((r&&r.comment)||'')||/feriefri/i.test((r&&r.absence)||'');
 // The app's own figures for any date range.
@@ -1017,8 +1037,16 @@ function appPeriod(start,end){
   return a;
 }
 function renderSlip(){
-  const box=$('slipBox');if(!SLIP){box.hidden=true;box.innerHTML='';return}
-  const s=SLIP,a=appPeriod(s.start,s.end),h=code=>s.rows.filter(r=>r.code===code&&r.timer!=null).reduce((t,r)=>t+r.timer,0);
+  const box=$('slipBox');if(!SLIPS.size){box.hidden=true;box.innerHTML='';return}
+  const pr=payRange(payOffset),fb=SLIPS.get(SLIP_KEY),s=SLIPS.get(pr.start)||(fb&&fb.off==null?fb:null);
+  const list=[...SLIPS.values()].sort((x,y)=>x.start<y.start?-1:1);
+  const nav=list.length>1||!s?`<div class="row slipnav"><span class="small muted">Valgte lønsedler:</span>${list.map(x=>`<button class="slipGo${s&&x.start===s.start?' on':''}" data-k="${x.start}">${shortD(x.start)} – ${shortD(x.end)} ${x.end.slice(0,4)}</button>`).join('')}</div>`:'';
+  const bind=()=>{$('slipClose').onclick=()=>{SLIPS.clear();SLIP_KEY=null;renderSlip()};
+    for(const el of box.querySelectorAll('.slipGo'))el.onclick=()=>{const x=SLIPS.get(el.dataset.k);SLIP_KEY=x.start;if(x.off!=null)payOffset=x.off;renderPay()}};
+  box.hidden=false;
+  if(!s){box.innerHTML=`<div class="slip"><div class="row spread"><h3>Ingen lønseddel for denne periode</h3><button class="ghost" id="slipClose">Luk</button></div>${nav}</div>`;bind();return}
+  const prev=list.find(x=>x.end===addDays(s.start,-1)),dif=(k)=>prev&&prev[k]!=null&&s[k]!=null?prev[k]-s[k]:null;
+  const a=appPeriod(s.start,s.end),h=code=>s.rows.filter(r=>r.code===code&&r.timer!=null).reduce((t,r)=>t+r.timer,0);
   const has=code=>s.rows.some(r=>r.code===code);
   const hourRows=s.rows.filter(r=>r.timer!=null&&r.sats!=null&&!/^\//.test(r.code));
   const cmp=[
@@ -1027,40 +1055,55 @@ function renderSlip(){
     ['Sygdom (timer)','2600 Sygeløn',h('2600'),a.syg],
     ['Feriefridage (timer)','2500 Udbetaling feriefritimer',h('2500'),a.feriefri],
     ['Betalte timer i alt','timer på lønlinjerne, med beløbets fortegn',hourRows.reduce((t,r)=>t+Math.abs(r.timer)*(r.belob!=null&&r.belob<0?-1:1),0),a.betalt]];
-  const row=([lbl,src,v,app],i)=>{const d=v-app,ok=Math.abs(d)<0.005,rnd=!ok&&Math.abs(d)<0.0151,f=i===1?fs:f2;
+  const fer=[
+    ['Ferie holdt (timer)','Ferie rest på forrige lønseddel minus nu',dif('ferieRest'),a.ferie],
+    ['Feriefridage brugt (timer)','Feriefri-saldo på forrige lønseddel minus nu',dif('feriefri'),a.feriefri]];
+  const res=[...cmp,...fer].map(([lbl,,v,app])=>({lbl,v,d:v==null?null:v-app})),bad=res.filter(r=>r.d!=null&&Math.abs(r.d)>=0.0151),chk=res.filter(r=>r.d!=null);
+  const row=([lbl,src,v,app],i)=>{if(v==null)return `<tr><td><b>${lbl}</b><br><span class="small muted">${src}</span></td><td class="r n muted">–</td><td class="r n">${f2(app)}</td><td class="r small muted">mangler forrige</td></tr>`;
+    const d=v-app,ok=Math.abs(d)<0.005,rnd=!ok&&Math.abs(d)<0.0151,f=/^Flex/.test(lbl)?fs:f2;
     return `<tr><td><b>${lbl}</b><br><span class="small muted">${src}</span></td><td class="r n">${f(v)}</td><td class="r n">${f(app)}</td><td class="r n ${ok||rnd?'ok':'bad'}">${ok?'<span class="lg">Passer</span><span class="sm">✓</span>':rnd?'<span class="lg">Passer (afrunding '+fs(d)+')</span><span class="sm">✓</span>':fs(d)}</td></tr>`};
   const math=s.rows.filter(r=>r.timer!=null&&r.sats!=null&&r.belob!=null&&Math.abs(Math.abs(r.timer*r.sats)-Math.abs(r.belob))>0.015);
   const sats=(s.rows.find(r=>r.code==='2000')||{}).sats;
   const warn=[];
+  if(!prev)warn.push(`Ferien kan kun tjekkes, når lønsedlen for perioden før (der slutter ${shortD(addDays(s.start,-1))}) også er valgt. Du kan vælge flere PDF'er på én gang.`);
+  else if(s.ferieRest!=null&&prev.ferieRest!=null&&s.ferieRest>prev.ferieRest)warn.push('Ferie rest er steget siden forrige lønseddel. Der er altså lagt ny ferie til i perioden (fx ved nyt ferieår), så "Ferie holdt" passer ikke med det, der faktisk er holdt.');
   if(a.open)warn.push(`${a.open} dag(e) i perioden er ikke slut endnu.`);
   if(a.miss)warn.push(`${a.miss} hverdag(e) mangler registrering i appen, så appens tal er for lave.`);
   if(a.fmd)warn.push(`"Fri med løn" (${f2(a.fmd)} timer) er regnet med i appens betalte timer.`);
   if(math.length)warn.push('Timer × sats giver ikke beløbet på: '+math.map(r=>esc(r.code+' '+r.name)).join(', ')+'.');
-  else if(hourRows.length)warn.push('Timer × sats giver beløbet på alle linjer med timer.');
+  const good=!math.length&&hourRows.length?'Timer × sats giver beløbet på alle linjer.':'';
   if(!has('2000'))warn.push('Lønsedlen har ingen linje 2000 Basisløn. Måske har den et andet format end forventet.');
   const known=new Set(['2000','2050','2600','2500']),other=hourRows.filter(r=>!known.has(r.code));
   if(other.length)warn.push('Linjer med timer, som appen ikke sammenligner endnu: '+other.map(r=>esc(`${r.code} ${r.name} (${f2(r.timer)})`)).join(', ')+'.');
   box.hidden=false;
-  box.innerHTML=`<div class="slip"><div class="row spread"><h3>Lønseddel ${shortD(s.start)} – ${shortD(s.end)} ${s.end.slice(0,4)}</h3><button class="ghost" id="slipClose">Luk</button></div>
-    <p class="small muted">Lønsedlen er kun læst her i browseren. Den er ikke sendt nogen steder og er ikke gemt. Når du lukker den eller siden, er den væk.</p>
-    <div class="tframe"><table><thead><tr><th></th><th class="r">Løn<span class="lg">seddel</span></th><th class="r">App<span class="lg">en</span></th><th class="r"><span class="lg">Forskel</span><span class="sm">±</span></th></tr></thead><tbody>${cmp.map(row).join('')}</tbody></table></div>
+  box.innerHTML=`<div class="slip"><div class="row spread"><h3>Tjek af lønseddel</h3><button class="ghost" id="slipClose">Luk</button></div>
+    <p class="small muted">Kun læst her i browseren. Ikke sendt og ikke gemt, og væk når du lukker den.</p>${nav}
+    ${bad.length?`<div class="verdict bad"><span class="ico">!</span><span>${bad.length} af ${chk.length} tal passer ikke</span></div><div class="verdict-sub">${bad.map(r=>`${r.lbl.replace(/ \(timer\)$/,'')}: ${fs(r.d)} timer`).join(' · ')}</div>`
+      :`<div class="verdict ok"><span class="ico">✓</span><span>Alle ${chk.length} tal passer</span></div>`}
+    <div class="tframe"><table><thead><tr><th>Timer</th><th class="r">Løn<span class="lg">seddel</span></th><th class="r">App<span class="lg">en</span></th><th class="r" title="Lønseddel minus appen"><span class="lg">Forskel</span><span class="sm">±</span></th></tr></thead><tbody>${cmp.map(row).join('')}<tr class="grp"><th colspan="4">Ferie og fridage</th></tr>${fer.map(row).join('')}</tbody></table></div>
     <p class="small">${[sats!=null?`Timesats ${f2(sats)} kr.`:'',s.udbetalt!=null?`Udbetalt ${s.udbetalt.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2})} kr.`:'',
-      s.ferieRest!=null?`Ferie rest ${f2(s.ferieRest)} timer`:'',s.feriefri!=null?`feriefri-saldo ${f2(s.feriefri)} timer`:'',a.ferie?`ferie i perioden ifølge appen ${f2(a.ferie)} timer`:''].filter(Boolean).join(' · ')}</p>
-    ${warn.length?`<ul class="small">${warn.map(w=>`<li>${w}</li>`).join('')}</ul>`:''}
+      s.ferieRest!=null?`Ferie rest ${f2(s.ferieRest)} timer (${f2(s.ferieRest/7.4)} dage)`:'',s.feriefri!=null?`feriefri-saldo ${f2(s.feriefri)} timer`:'',good?'✓ '+good:'',
+      s.afs?`afspadsering ${f2(s.afs)} timer`:'',s.senior?`seniorfridage ${f2(s.senior)}`:'',s.uden?`ferie uden løn ${f2(s.uden)}`:''].filter(Boolean).join(' · ')}</p>
+    ${warn.length?`<p class="small" style="margin:10px 0 0;font-weight:600">Værd at vide</p><ul class="small">${warn.map(w=>`<li>${w}</li>`).join('')}</ul>`:''}
     <details><summary>Alle linjer på lønsedlen</summary><div class="tframe"><table><thead><tr><th>Art</th><th>Specifikation</th><th class="r">Timer/antal</th><th class="r">Sats</th><th class="r">Beløb</th></tr></thead><tbody>${
       s.rows.map(r=>`<tr><td class="n">${esc(r.code)}</td><td>${esc(r.name)}</td><td class="r n">${r.timer==null?'':f2(r.timer)}</td><td class="r n">${r.sats==null?'':f2(r.sats)}</td><td class="r n">${r.belob==null?'':r.belob.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`).join('')}</tbody></table></div></details></div>`;
-  $('slipClose').onclick=()=>{SLIP=null;renderSlip()};
+  bind();
 }
-async function slipOpen(file){
+async function slipOpen(files){
   const b=$('slipBtn');b.disabled=true;
   try{
-    const s=parseSlip(await slipText(await file.arrayBuffer()));
-    if(!s)throw new Error('Fandt ingen lønperiode i PDF\'en. Er det en lønseddel?');
-    SLIP=s;
-    for(let o=1;o>=-36;o--)if(payRange(o).start===s.start){payOffset=o;break}
+    let last=null;
+    for(const file of files){
+      const s=parseSlip(await slipText(await file.arrayBuffer()));
+      if(!s){toast(`${file.name}: fandt ingen lønperiode. Er det en lønseddel?`);continue}
+      s.off=null;for(let o=1;o>=-36;o--)if(payRange(o).start===s.start){s.off=o;break}
+      SLIPS.set(s.start,s);if(!last||s.start>last.start)last=s;
+    }
+    if(!last)return;
+    SLIP_KEY=last.start;if(last.off!=null)payOffset=last.off;
     renderPay();$('slipBox').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){toast(e.message||'Lønsedlen kunne ikke læses.')}
-  b.disabled=false;
+  finally{b.disabled=false}
 }
 /* ---------- Flex dag for dag (én måned ad gangen) ---------- */
 let dayM=null,OV_YEARS=[];
@@ -1091,32 +1134,39 @@ function dayStep(d){
 /* ---------- Sammenlign med InterFlex (kortet i Overblik) ----------
    The journal is read in the browser only and kept in CMP until "Luk" or the page closes. It is never imported, stored or sent. */
 let CMP=null,cmpOnly=false;
-async function cmpOpen(files){
+async function cmpOpen(files){cmpTexts(await Promise.all(files.map(async f=>decodeText(await f.arrayBuffer()))))}
+// Texts: saved pages, or what the compare bookmarklet fetched (CMP_MARK + pages joined by BM_SEP).
+function cmpTexts(texts){
   const days=new Map();let n=0;
-  for(const f of files){const t=decodeText(await f.arrayBuffer());
-    for(const p of (t.startsWith(BM_MARK)?t.slice(BM_MARK.length):t).split(BM_SEP)){const j=parseMonthJournal(p);if(j){n++;for(const d of j.days)days.set(d.iso,d)}}}
-  if(!n){toast('Filen ligner ikke en Month Journal fra InterFlex.');return}
+  for(const t of texts)
+    for(const p of t.replace(/^FLEXREGNSKAB-[A-Z]+/,'').split(BM_SEP)){const j=parseMonthJournal(p);if(j){n++;for(const d of j.days)days.set(d.iso,d)}}
+  if(!n){toast('Fandt ingen Month Journal fra InterFlex.');return}
   const res=ifxCompare([...days.values()],S.settings);
   if(!res){toast('Journalen har for få afsluttede dage til at sammenligne.');return}
   CMP=res;cmpOnly=res.bad>0;renderCmp();$('cmpBox').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function renderCmp(){
-  const box=$('cmpBox');if(!CMP){box.hidden=true;box.innerHTML='';return}
+  const box=$('cmpBox');$('cmpClose').hidden=!CMP;$('cmpHow').open=!CMP;
+  if(!CMP){box.hidden=true;box.innerHTML='';return}
   const c=CMP,last=c.days[c.days.length-1],st=S.settings,dd=iso=>`${+iso.slice(8)}/${+iso.slice(5,7)}`;
-  const rows=c.days.filter(x=>!cmpOnly||x.cause),causes=c.days.filter(x=>x.cause).length;
+  const rows=c.days.filter(x=>!cmpOnly||x.cause),causes=c.days.filter(x=>x.cause),dag=n=>n===1?'dag':'dage';
+  const yr=last.iso.slice(0,4),from=`${shortD(c.days[0].iso)} – ${shortD(last.iso)} ${yr}`;
   box.hidden=false;
-  box.innerHTML=`<div class="sum"><div>${c.bad?`<b class="neg">${c.bad} af ${c.days.length} dage giver forskel.</b> Første forskel ${WDL[wdOf(c.firstBad)]} ${shortD(c.firstBad)}. Saldo ${shortD(last.iso)}: InterFlex ${f2(last.ifSaldo)}, appen ${f2(last.appSaldo)}.`
-      :`<b class="pos">Alle ${c.days.length} dage stemmer.</b> Saldo ${shortD(last.iso)} ${last.iso.slice(0,4)}: ${f2(last.ifSaldo)} i både InterFlex og appen.`}
-      <div class="note" style="font-size:13px;margin-top:4px">Start ${shortD(c.anchor)}: InterFlex' saldo ${f2(c.anchorSaldo)}. Derefter regner appen selv med din pauseregel (${st.p6} min over ${dnum(pnum(st.pauseFrom)??6)} timer, ${st.p9} min over 9 timer).</div></div>
-    <div class="row" style="margin-left:auto;gap:12px">${c.bad?`<label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="cmpOnly" ${cmpOnly?'checked':''} style="width:auto"> Kun de ${causes} dage, hvor forskellen opstår</label>`:''}<button class="ghost" id="cmpClose">Luk</button></div></div>
-    <div class="tframe"><table id="cmpTbl"><thead><tr><th>Dato</th><th class="hm2">Tider</th><th class="r hm2">IF netto</th><th class="r hm2">App netto</th><th class="r">IF saldo</th><th class="r">App saldo</th><th class="r">Forskel</th><th class="hm2"></th></tr></thead><tbody>${
+  box.innerHTML=`<div class="sum">${c.bad?
+      `<div class="verdict bad"><span class="ico">!</span><span>${Math.abs(last.appSaldo-last.ifSaldo)>=0.005?`Saldoen afviger med ${fs(r2c(last.appSaldo-last.ifSaldo))} timer`:`${c.bad} af ${c.days.length} dage afviger undervejs`}</span></div>
+       <div class="verdict-sub">InterFlex ${f2(last.ifSaldo)}, appen ${f2(last.appSaldo)} den ${shortD(last.iso)}. Forskellen opstår på ${causes.length} ${dag(causes.length)}${causes.length<=3?': '+causes.map(x=>`${WDL[x.wd]} ${shortD(x.iso)}`).join(', '):`, første gang ${WDL[wdOf(c.firstBad)]} ${shortD(c.firstBad)}`}.</div>`
+     :`<div class="verdict ok"><span class="ico">✓</span><span>Alle ${c.days.length} dage stemmer</span></div>
+       <div class="verdict-sub">Saldo ${shortD(last.iso)} ${yr}: ${f2(last.ifSaldo)} i både InterFlex og appen.</div>`}
+      <div class="note ind" style="font-size:13px">${from}. Appen starter fra InterFlex' saldo ${f2(c.anchorSaldo)} den ${shortD(c.anchor)} og regner derefter selv med din pauseregel (${st.p6} min over ${dnum(pnum(st.pauseFrom)??6)} timer, ${st.p9} min over 9 timer).</div>
+      ${c.bad?`<label class="row ind" style="gap:6px;font-size:14px"><input type="checkbox" id="cmpOnly" ${cmpOnly?'checked':''} style="width:auto"> Vis kun de ${causes.length} ${dag(causes.length)}, hvor forskellen opstår</label>`:''}</div>
+    <div class="tframe"><table id="cmpTbl"><thead><tr><th>Dato</th><th class="hm2">Tider</th><th class="r hm2" title="Netto i InterFlex">Netto IF</th><th class="r hm2" title="Netto i appen">Netto app</th><th class="r" title="Saldo i InterFlex">Saldo IF</th><th class="r" title="Saldo i appen">Saldo app</th><th class="r" title="Appen minus InterFlex">Forskel</th><th class="hm2 why">Hvorfor</th></tr></thead><tbody>${
       rows.map(x=>`<tr class="${x.we?'we':''}${x.cause?' bad':''}"><td><b>${WD[x.wd]}</b> <span class="n">${dd(x.iso)}</span></td>`+
         `<td class="n hm2">${x.tider||(x.fravaer?`<span class="muted">${esc(x.fravaer)}</span>`:'')}</td><td class="r n hm2">${x.ifAct==null?'':f2(x.ifAct)}</td><td class="r n hm2">${f2(x.appNet)}</td>`+
         `<td class="r n">${f2(x.ifSaldo)}</td><td class="r n">${f2(x.appSaldo)}</td><td class="r n ${x.ok?'':'neg'}">${x.ok?'<span class="muted">✓</span>':fs(x.diff)}</td>`+
         `<td class="why hm2">${esc(x.cause?x.why:'')}</td></tr>`+(x.cause?`<tr class="bad smrow"><td colspan="8" class="why">${esc(x.why)}</td></tr>`:'')).join('')}</tbody></table></div>`;
-  $('cmpClose').onclick=()=>{CMP=null;renderCmp()};
   if($('cmpOnly'))$('cmpOnly').onchange=e=>{cmpOnly=e.target.checked;renderCmp()};
 }
+const r2c=n=>Math.round(n*100)/100;
 function renderOverview(){
   const st=S.settings,y=viewYear,days=Object.values(CALC).filter(x=>x.iso.startsWith(y+'-'));
   const years=[...new Set([NOW_Y,...Object.keys(S.rows).map(i=>+i.slice(0,4)),+st.startDate.slice(0,4)])].sort();OV_YEARS=years;
@@ -1400,7 +1450,7 @@ function ifxCompareRows(rows,ifx,st){
     const diff=r2(appSaldo-i.saldo),dayDiff=gap?0:r2(x.flex-ifDelta),why=[];
     if(gap)why.push('starter forfra fra InterFlex\' saldo efter dage uden data');
     else if(Math.abs(dayDiff)>=0.005){
-      if(i.actual!=null&&Math.abs(r2(x.netto)-i.actual)>=0.005)why.push(`netto ${f2(x.netto)} mod InterFlex ${f2(i.actual)}`+(x.brutto!=null?` (pause ${x.pause} min${x.manual!=null?' fra InterFlex':' efter appens regel'})`:''));
+      if(i.actual!=null&&Math.abs(r2(x.netto)-i.actual)>=0.005){const ifP=x.brutto!=null?Math.round((x.brutto-i.actual)*60):null;why.push(x.brutto!=null&&x.manual==null&&ifP>=0?`InterFlex trak ${ifP} min pause, appen ${x.pause} min (din regel)`:`netto ${f2(x.netto)} mod InterFlex ${f2(i.actual)}`+(x.brutto!=null?` (pause ${x.pause} min${x.manual!=null?' fra InterFlex':' efter appens regel'})`:''))}
       if(i.norm!=null&&Math.abs(x.norm-i.norm)>=0.005&&!(x.norm===0&&i.actual!=null&&Math.abs(r2(i.actual-ifDelta))<0.005))why.push(`normtid ${f2(x.norm)} mod InterFlex ${f2(i.norm)}`);
       if(x.iflxMiss)why.push('mangler stempling i InterFlex');
       if(!why.length)why.push(`dagens flex ${fs(x.flex)||'0,00'} mod InterFlex ${fs(ifDelta)||'0,00'}`);
@@ -1451,7 +1501,7 @@ function handleJournal(res,box){
 }
 const dnum=n=>String(n).replace('.',',');
 // Recognise one or more pages from InterFlex (a bookmarklet bundle holds several) and show the right import.
-const BM_MARK='FLEXREGNSKAB-IMPORT',BM_SEP='\n<!--FLEXREGNSKAB-SIDE-->\n';
+const BM_MARK='FLEXREGNSKAB-IMPORT',CMP_MARK='FLEXREGNSKAB-SAMMENLIGN',BM_SEP='\n<!--FLEXREGNSKAB-SIDE-->\n';
 function importHtml(text){
   const box=$('xlsBox'),pages=text.split(BM_SEP).filter(p=>p.trim());
   const journals=[],cals=[];
@@ -1473,6 +1523,9 @@ function importHtml(text){
   }
   return true;
 }
+function receiveCompare(payload){
+  location.hash='overblik';cmpTexts([payload]);
+}
 function receiveImport(payload){
   location.hash='indstillinger';importHtml(payload.slice(BM_MARK.length));
   setTimeout(()=>$('xlsBox').scrollIntoView({behavior:'smooth',block:'center'}),80);
@@ -1480,13 +1533,18 @@ function receiveImport(payload){
 document.addEventListener('paste',e=>{
   const t=e.clipboardData&&e.clipboardData.getData('text');if(!t)return;
   if(t.startsWith(BM_MARK)){e.preventDefault();receiveImport(t);return}
+  if(t.startsWith(CMP_MARK)){e.preventDefault();receiveCompare(t);return}
   if(/class="iflxMojou|iflxAbsenceCalendar/.test(t)){e.preventDefault();receiveImport(BM_MARK+t)}
 });
 // Data sent straight from the bookmarklet (InterFlex tab opened this app). Nothing is saved before the user confirms.
 window.addEventListener('message',e=>{
-  const d=e.data;if(!d||d.type!=='flexregnskab-import'||typeof d.payload!=='string'||!d.payload.startsWith(BM_MARK))return;
+  const d=e.data;if(!d||d.type!=='flexregnskab-import'||typeof d.payload!=='string')return;
+  const cmp=d.payload.startsWith(CMP_MARK);if(!cmp&&!d.payload.startsWith(BM_MARK))return;
   try{e.source&&e.source.postMessage({type:'flexregnskab-received'},e.origin==='null'?'*':e.origin)}catch(_){}
-  window.focus();receiveImport(d.payload);toast('Data modtaget fra InterFlex. Tjek og bekræft importen.');
+  window.focus();
+  // The compare bookmarklet's data only feeds the comparison card: nothing is imported or saved.
+  if(cmp){receiveCompare(d.payload);toast('Data modtaget fra InterFlex. Sammenligningen står under Overblik.');}
+  else{receiveImport(d.payload);toast('Data modtaget fra InterFlex. Tjek og bekræft importen.');}
 });
 if(window.opener)try{window.opener.postMessage({type:'flexregnskab-ready'},'*')}catch(e){}
 
@@ -1494,7 +1552,7 @@ if(window.opener)try{window.opener.postMessage({type:'flexregnskab-ready'},'*')}
    JavaScript so it also works if InterFlex runs in Internet Explorer mode. Serialised with toString(). */
 function flexBookmarklet(APP,MARK,SEP){
   var pages=[],payload=null,appWin=null,appOrigin=null,sent=false,jdoc=null,adoc=null,base=null,pdoc=null,pArea=-1,log=[],ifr=null;
-  var JRN=/class="?iflxMojou/i,CAL=/iflxAbsenceCalendar/,MON=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
+  var CMPM=/SAMMENLIGN/.test(MARK),JRN=/class="?iflxMojou/i,CAL=/iflxAbsenceCalendar/,MON=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
   function html(d){return d.documentElement.outerHTML}
   // Walk every frame we may read: journal, absence calendar, InterFlex's folder and the biggest visible page for the panel.
   function walk(w){try{var d=w.document,u=String(d.location.href),h=d.documentElement.innerHTML,mm=u.match(/^(https?:\/\/[^?#]*\/iflx\/[^\/]+\/)/i);
@@ -1519,7 +1577,7 @@ function flexBookmarklet(APP,MARK,SEP){
   function post(){if(appWin&&payload&&!sent){try{appWin.postMessage({type:'flexregnskab-import',payload:payload},appOrigin)}catch(e){}}}
   window.addEventListener('message',function(e){if(e.origin!==appOrigin||!e.data)return;
     if(e.data.type==='flexregnskab-ready')post();
-    if(e.data.type==='flexregnskab-received'){sent=true;say('Sendt til Flexregnskab. Bekræft importen i appen.'+(log.length?' Nogle måneder manglede, se Detaljer.':''))}});
+    if(e.data.type==='flexregnskab-received'){sent=true;say('Sendt til Flexregnskab. '+(CMPM?'Se sammenligningen i appen.':'Bekræft importen i appen.')+(log.length?' Nogle måneder manglede, se Detaljer.':''))}});
   function copy(){var a=D.createElement('textarea');a.value=payload;a.style.cssText='position:fixed;top:0;left:0;opacity:0';D.body.appendChild(a);a.focus();a.select();
     var ok=false;try{ok=D.execCommand('copy')}catch(e){}a.parentNode.removeChild(a);
     say(ok?'Kopieret. Gå til Flexregnskab og tryk <b>Ctrl+V</b>.':'Kunne ikke kopiere. Gem siden med Ctrl+S og importer filen i stedet.')}
@@ -1534,7 +1592,7 @@ function flexBookmarklet(APP,MARK,SEP){
     post();setTimeout(function(){if(appWin&&!sent)say(st.innerHTML.replace(' Sender til appen…','')+' Appen svarede ikke. Brug Kopiér og tryk Ctrl+V i appen.')},6000);
   }
   // Without a web address (e.g. a saved page) we can only take what is on screen.
-  if(!base){if(jdoc)pages.push(html(jdoc));if(adoc)pages.push(html(adoc));finish('');return}
+  if(!base){if(jdoc)pages.push(html(jdoc));if(adoc&&!CMPM)pages.push(html(adoc));finish('');return}
   function fresh(u){return u+(u.indexOf('?')<0?'?':'&')+'_flx='+new Date().getTime()}
   function req(url,cb){var x=new XMLHttpRequest();x.open('GET',url,true);try{x.overrideMimeType('text/html; charset=windows-1252')}catch(er){}
     x.onreadystatechange=function(){if(x.readyState===4)cb(x.status>=200&&x.status<400?x.responseText:'',x.status)};try{x.send(null)}catch(er){cb('',0)}}
@@ -1544,7 +1602,7 @@ function flexBookmarklet(APP,MARK,SEP){
   function waitDoc(test,cb){var t0=new Date().getTime();(function poll(){var d=findDoc(ifr.contentWindow,test);if(d){cb(d);return}
       if(new Date().getTime()-t0>20000){cb(null);return}setTimeout(poll,300)})()}
   // InterFlex remembers the last year shown, so choose each year explicitly: last year first, this year last.
-  function calendar(cb){var Y=new Date().getFullYear(),years=[Y-1,Y],k=0;
+  function calendar(cb){if(CMPM){cb();return}var Y=new Date().getFullYear(),years=[Y-1,Y],k=0;
     var isCal=function(y){return function(d){if(!(d.forms&&d.forms.iflxAbsenceCalendarFrm))return false;var h=d.documentElement.innerHTML;
       return !y||yearOf(h)===y||/not yet employed|endnu ikke ansat/i.test(h)}};
     (function next(){if(k>=years.length){cb();return}
@@ -1594,15 +1652,21 @@ function flexBookmarklet(APP,MARK,SEP){
       go(cur,dt,function(nd){if(nd){pages.push(html(nd));cur=nd}else{failed++;cur=findJ(ifr.contentWindow,null)||cur}next()})})();
   });
 }
-function bookmarkletCode(){
+// The same bookmarklet serves import (BM_MARK) and the comparison in Overblik (CMP_MARK, journal only, nothing imported).
+function bookmarkletCode(mark=BM_MARK){
   const app=location.protocol.startsWith('http')?location.origin+location.pathname:'';
-  return 'javascript:'+encodeURIComponent('('+flexBookmarklet.toString()+')('+JSON.stringify(app)+','+JSON.stringify(BM_MARK)+','+JSON.stringify(BM_SEP)+')');
+  return 'javascript:'+encodeURIComponent('('+flexBookmarklet.toString()+')('+JSON.stringify(app)+','+JSON.stringify(mark)+','+JSON.stringify(BM_SEP)+')');
 }
 $('bmLink').href=bookmarkletCode();
 if(!location.protocol.startsWith('http'))$('bmStep3').innerHTML='Klik <b>Kopiér</b> i panelet, kom tilbage hertil, og tryk <b>Ctrl+V</b>. (Ligger appen på en webadresse, åbner den af sig selv med data klar.)';
 $('bmLink').onclick=e=>{e.preventDefault();toast('Træk knappen op i favoritlinjen i stedet for at klikke.')};
 $('bmCopy').onclick=async()=>{const code=bookmarkletCode();
   try{await navigator.clipboard.writeText(code);toast('Koden er kopieret. Opret et nyt bogmærke, og indsæt koden som adresse.')}
+  catch(e){toast('Kunne ikke kopiere koden.')}};
+$('cmpBmLink').href=bookmarkletCode(CMP_MARK);
+if(!location.protocol.startsWith('http'))$('cmpBmStep3').innerHTML='Klik <b>Kopiér</b> i panelet, kom tilbage hertil, og tryk <b>Ctrl+V</b>. (Ligger appen på en webadresse, åbner den af sig selv med sammenligningen.)';
+$('cmpBmLink').onclick=e=>{e.preventDefault();toast('Træk knappen op i favoritlinjen i stedet for at klikke.')};
+$('cmpBmCopy').onclick=async()=>{try{await navigator.clipboard.writeText(bookmarkletCode(CMP_MARK));toast('Koden er kopieret. Opret et nyt bogmærke, og indsæt koden som adresse.')}
   catch(e){toast('Kunne ikke kopiere koden.')}};
 
 let xlsPending=null;
@@ -1656,9 +1720,10 @@ $('dayPrev').onclick=()=>dayStep(-1);$('dayNext').onclick=()=>dayStep(1);$('dayN
 $('payPrev').onclick=()=>{payOffset--;renderPay()};$('payNext').onclick=()=>{payOffset++;renderPay()};$('payNow').onclick=()=>{payOffset=0;renderPay()};
 $('payXlsx').onclick=payXlsx;
 $('cmpBtn').onclick=()=>$('cmpFile').click();
+$('cmpClose').onclick=()=>{CMP=null;renderCmp()};
 $('cmpFile').onchange=e=>{const fl=[...e.target.files];e.target.value='';if(fl.length)cmpOpen(fl).catch(err=>toast(err.message||'Filen kunne ikke læses.'))};
 $('slipBtn').onclick=()=>$('slipFile').click();
-$('slipFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)slipOpen(f)};
+$('slipFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)slipOpen(f)};
 $('monthTbl').onclick=e=>{const tr=e.target.closest('tr[data-m]');if(!tr)return;weekStart=mondayOf(isoOf(viewYear,+tr.dataset.m,1));compute();location.hash='uge';refreshWeek()};
 for(const f of SF)$('s-'+f).addEventListener('input',settingsChanged);
 $('normFields').addEventListener('input',settingsChanged);

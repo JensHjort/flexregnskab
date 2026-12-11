@@ -1,5 +1,31 @@
 # Ændringer
 
+## 1.12.1 (2026-12-11)
+
+Pænere og tydeligere "Tjek lønseddel" og "Sammenlign med InterFlex":
+
+- Begge tjek starter nu med en dom: grøn "Alle 7 tal passer" eller rød "2 af 7 tal passer ikke" med de tal, der afviger. InterFlex-sammenligningen siger "Saldoen afviger med −0,75 timer" og nævner de dage, hvor forskellen opstår.
+- "Sammenlign med InterFlex" har fået en overskrift som de andre kort, kortere tekst, og vejledningen til bogmærket folder sig sammen, når der er et resultat. "Luk" sidder i kortets top.
+- Forklaringen pr. dag siger nu fx "InterFlex trak 15 min pause, appen 30 min (din regel)".
+- På telefonen står der "Vælg en gemt Month Journal…" og "Bogmærket virker kun på en computer" i stedet for et "Eller…" uden noget før.
+- Lønsedlen: kort linje om at den kun læses i browseren, valgte lønsedler vises som knapper, hvor den viste er markeret, og "Timer × sats passer" står ikke længere som en advarsel. "Tjek lønseddel (PDF)…" er en rigtig knap.
+- Tallene i Lønperiode står tættere på telefonen uden de halve streger.
+
+## 1.12.0 (2026-12-11)
+
+- "Sammenlign med InterFlex" henter nu selv journalen med et bogmærke, ligesom importen. Træk knappen "Sammenlign med InterFlex" under Overblik op i favoritlinjen, åbn Month Journal i InterFlex, og klik på den. Den henter alle måneder, som InterFlex viser, og appen åbner med sammenligningen.
+- Bogmærket er et andet end det til import. Data fra det går kun til sammenligningen: intet importeres eller gemmes, og fraværskalenderen hentes ikke. En gemt Month Journal kan stadig vælges som før.
+- På telefonen vises kun "vælg en gemt Month Journal", da bogmærker kræver en computer.
+
+## 1.11.1 (2026-12-11)
+
+- "Tjek lønseddel" tjekker nu også ferien. Vælg lønsedlen og den for perioden før (du kan vælge flere PDF'er på én gang), så sammenligner appen:
+  - Ferie holdt: faldet i "Ferie rest" fra forrige lønseddel mod ferietimerne i appen.
+  - Feriefridage brugt: faldet i feriefri-saldoen mod feriefridagene i appen.
+  - Er "Ferie rest" steget (fx ved nyt ferieår), står der en forklaring.
+- Ferie rest vises også i dage, og afspadsering, seniorfridage og ferie uden løn vises, hvis lønsedlen har dem.
+- Med flere lønsedler valgt følger lønsedlen lønperioden, når du bladrer med ‹ ›. Alle lønsedler ligger stadig kun i browserens hukommelse og forsvinder ved "Luk" eller når siden lukkes.
+
 ## 1.11.0 (2026-12-11)
 
 - Nyt kort "Sammenlign med InterFlex" under Overblik, under "Flex dag for dag". Vælg en Month Journal gemt fra InterFlex, og appen regner saldoen selv ud fra tiderne og stiller den op mod InterFlex' Balance dag for dag. Dage, hvor en forskel opstår, står med rødt og en forklaring, fx "netto 9,00 mod InterFlex 9,25 (pause 45 min efter appens regel)". Journalen læses kun i browseren og bliver ikke importeret, sendt eller gemt.
