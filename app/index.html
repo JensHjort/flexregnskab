@@ -167,6 +167,13 @@ tr.fut td{color:var(--faint)}
 .pill.ferie{background:var(--pos-soft);color:var(--pos)}.pill.syg{background:var(--neg-soft);color:var(--neg)}
 .pill.flex{background:#fff6d6;color:#8a6500}.pill.fri{background:var(--accent-soft);color:var(--accent)}
 @media (max-width:640px){.ps{padding:12px 16px}.ps .v{font-size:19px}#payTbl .hm2,#dayTbl .hm2{display:none}.paynav .rng{order:4;flex-basis:100%;margin:0}.paynav .wk{order:-1}.paynav #payNow,.paynav #dayNow{margin-left:auto}}
+#cmpBox .sum{padding:14px 22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#cmpBox .sum b.pos{color:var(--pos)}#cmpBox .sum b.neg{color:var(--neg)}
+#cmpTbl td,#cmpTbl th{padding:8px 12px;font-size:14px}#cmpTbl tbody tr{cursor:default}
+#cmpTbl tr.we td{background:#fbfbfc;color:var(--muted)}
+#cmpTbl tr.bad td{background:var(--neg-soft)}#cmpTbl td.why{white-space:normal;min-width:16ch;font-size:13px;color:var(--neg)}
+#cmpTbl tr.smrow{display:none}#cmpTbl tr.smrow td{border-top:0;padding-top:0}
+@media (max-width:640px){#cmpTbl tr.smrow{display:table-row}#cmpBox .sum{padding:12px 16px}#cmpTbl .hm2{display:none}#cmpTbl td,#cmpTbl th{padding:8px 6px}}
 .slip{padding:16px 22px;border-bottom:1px solid var(--line)}
 .slip .small{font-size:13px}
 .slip ul{margin:6px 0;padding-left:20px}
@@ -271,6 +278,14 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
       </div>
       <div class="tframe"><table id="dayTbl"></table></div>
     </div>
+    <div class="card" id="cmpCard">
+      <div class="pad">
+        <span class="label">Sammenlign med InterFlex</span>
+        <p class="note" style="margin-top:6px">Tjek om appen regner flexsaldoen som InterFlex. Vælg en Month Journal, som du har gemt fra InterFlex (Ctrl+S). Appen regner saldoen selv ud fra tiderne og stiller den op mod InterFlex' Balance dag for dag. Journalen læses kun her i browseren. Den bliver ikke importeret, sendt eller gemt.</p>
+        <div class="row" style="margin-top:12px"><button class="ghost" id="cmpBtn">Vælg Month Journal…</button><input type="file" id="cmpFile" accept=".html,.htm,.txt,text/html,text/plain" multiple hidden></div>
+      </div>
+      <div id="cmpBox" hidden></div>
+    </div>
     <div class="card"><div class="tframe"><table id="monthTbl"></table></div></div>
   </section>
 
@@ -355,7 +370,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
 <script>
 "use strict";
 /* ---------- config ---------- */
-const APP_VERSION='1.10.0';
+const APP_VERSION='1.11.0';
 const CFG=Object.assign({googleClientId:'',msClientId:'',msTenant:'organizations',cloudFile:'Apps/Flexregnskab/flexregnskab.json'},window.FLEX_CONFIG||{});
 const MSAL_URL='https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
 const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -779,13 +794,14 @@ function absClass(a){const k=String(a||'').trim().toLowerCase();if(!k)return'';
   if(['flexfri','ukendt fravær','flex leave'].includes(k))return'flexfri';
   return'fri';}
 let CALC=null,weekStart=mondayOf(todayISO()),viewYear=NOW_Y,builtWeek=null;
-function compute(){
-  const st=S.settings,today=todayISO(),start=st.startDate||DEF.startDate;
-  const ys=[NOW_Y,+start.slice(0,4),...Object.keys(S.rows).map(i=>+i.slice(0,4)),viewYear,+weekStart.slice(0,4),...PAY_YEARS];
+// rows/st default to the user's own data; the InterFlex comparison passes its own (and keep=false leaves CALC alone).
+function compute(rows=S.rows,st=S.settings,keep=true){
+  const today=todayISO(),start=st.startDate||DEF.startDate;
+  const ys=[NOW_Y,+start.slice(0,4),...Object.keys(rows).map(i=>+i.slice(0,4)),viewYear,+weekStart.slice(0,4),...PAY_YEARS];
   const from=`${Math.min(...ys)}-01-01`,to=`${Math.max(...ys)}-12-31`;
   const map={};let saldo=null,started=false;
   for(let iso=from;iso<=to;iso=addDays(iso,1)){
-    const wd=wdOf(iso),we=wd>=5,r=S.rows[iso]||null,fut=iso>today,isToday=iso===today;
+    const wd=wdOf(iso),we=wd>=5,r=rows[iso]||null,fut=iso>today,isToday=iso===today;
     const s=toMin(r&&r.start),e=toMin(r&&r.end);
     const brutto=s!=null&&e!=null&&e>s?(e-s)/60:null;
     const autoP=autoPause(brutto,st);
@@ -808,7 +824,7 @@ function compute(){
     const missing=started&&!fut&&!isToday&&!we&&!c&&!hol&&brutto==null&&(sys==null||iflxMiss);
     map[iso]={iso,wd,we,fut,isToday,r,s,e,brutto,autoP,manual,pause,netto,norm,flex,c,open,missing,iflxMiss,hol,sys,saldo:started?saldo:null};
   }
-  CALC=map;return map;
+  if(keep)CALC=map;return map;
 }
 // Automatic lunch: p6 minutes when working more than pauseFrom hours; p9 minutes in total above 9 hours.
 function autoPause(h,st){if(h==null)return 0;const from=pnum(st.pauseFrom)??6;return h>9?(pnum(st.p9)||0):h>from?(pnum(st.p6)||0):0}
@@ -1072,6 +1088,35 @@ function dayStep(d){
   let m=dayM+d,y=viewYear;if(m<0){m=11;y--}else if(m>11){m=0;y++}
   dayM=m;if(y!==viewYear){viewYear=y;compute();renderOverview()}else renderDays();
 }
+/* ---------- Sammenlign med InterFlex (kortet i Overblik) ----------
+   The journal is read in the browser only and kept in CMP until "Luk" or the page closes. It is never imported, stored or sent. */
+let CMP=null,cmpOnly=false;
+async function cmpOpen(files){
+  const days=new Map();let n=0;
+  for(const f of files){const t=decodeText(await f.arrayBuffer());
+    for(const p of (t.startsWith(BM_MARK)?t.slice(BM_MARK.length):t).split(BM_SEP)){const j=parseMonthJournal(p);if(j){n++;for(const d of j.days)days.set(d.iso,d)}}}
+  if(!n){toast('Filen ligner ikke en Month Journal fra InterFlex.');return}
+  const res=ifxCompare([...days.values()],S.settings);
+  if(!res){toast('Journalen har for få afsluttede dage til at sammenligne.');return}
+  CMP=res;cmpOnly=res.bad>0;renderCmp();$('cmpBox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderCmp(){
+  const box=$('cmpBox');if(!CMP){box.hidden=true;box.innerHTML='';return}
+  const c=CMP,last=c.days[c.days.length-1],st=S.settings,dd=iso=>`${+iso.slice(8)}/${+iso.slice(5,7)}`;
+  const rows=c.days.filter(x=>!cmpOnly||x.cause),causes=c.days.filter(x=>x.cause).length;
+  box.hidden=false;
+  box.innerHTML=`<div class="sum"><div>${c.bad?`<b class="neg">${c.bad} af ${c.days.length} dage giver forskel.</b> Første forskel ${WDL[wdOf(c.firstBad)]} ${shortD(c.firstBad)}. Saldo ${shortD(last.iso)}: InterFlex ${f2(last.ifSaldo)}, appen ${f2(last.appSaldo)}.`
+      :`<b class="pos">Alle ${c.days.length} dage stemmer.</b> Saldo ${shortD(last.iso)} ${last.iso.slice(0,4)}: ${f2(last.ifSaldo)} i både InterFlex og appen.`}
+      <div class="note" style="font-size:13px;margin-top:4px">Start ${shortD(c.anchor)}: InterFlex' saldo ${f2(c.anchorSaldo)}. Derefter regner appen selv med din pauseregel (${st.p6} min over ${dnum(pnum(st.pauseFrom)??6)} timer, ${st.p9} min over 9 timer).</div></div>
+    <div class="row" style="margin-left:auto;gap:12px">${c.bad?`<label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="cmpOnly" ${cmpOnly?'checked':''} style="width:auto"> Kun de ${causes} dage, hvor forskellen opstår</label>`:''}<button class="ghost" id="cmpClose">Luk</button></div></div>
+    <div class="tframe"><table id="cmpTbl"><thead><tr><th>Dato</th><th class="hm2">Tider</th><th class="r hm2">IF netto</th><th class="r hm2">App netto</th><th class="r">IF saldo</th><th class="r">App saldo</th><th class="r">Forskel</th><th class="hm2"></th></tr></thead><tbody>${
+      rows.map(x=>`<tr class="${x.we?'we':''}${x.cause?' bad':''}"><td><b>${WD[x.wd]}</b> <span class="n">${dd(x.iso)}</span></td>`+
+        `<td class="n hm2">${x.tider||(x.fravaer?`<span class="muted">${esc(x.fravaer)}</span>`:'')}</td><td class="r n hm2">${x.ifAct==null?'':f2(x.ifAct)}</td><td class="r n hm2">${f2(x.appNet)}</td>`+
+        `<td class="r n">${f2(x.ifSaldo)}</td><td class="r n">${f2(x.appSaldo)}</td><td class="r n ${x.ok?'':'neg'}">${x.ok?'<span class="muted">✓</span>':fs(x.diff)}</td>`+
+        `<td class="why hm2">${esc(x.cause?x.why:'')}</td></tr>`+(x.cause?`<tr class="bad smrow"><td colspan="8" class="why">${esc(x.why)}</td></tr>`:'')).join('')}</tbody></table></div>`;
+  $('cmpClose').onclick=()=>{CMP=null;renderCmp()};
+  if($('cmpOnly'))$('cmpOnly').onchange=e=>{cmpOnly=e.target.checked;renderCmp()};
+}
 function renderOverview(){
   const st=S.settings,y=viewYear,days=Object.values(CALC).filter(x=>x.iso.startsWith(y+'-'));
   const years=[...new Set([NOW_Y,...Object.keys(S.rows).map(i=>+i.slice(0,4)),+st.startDate.slice(0,4)])].sort();OV_YEARS=years;
@@ -1322,6 +1367,54 @@ function journalToRow(d,old,st){
   if(d.actual!=null)row.sysActual=d.actual;
   return row;
 }
+/* ---------- Sammenlign med InterFlex ----------
+   Calculates the balance with the app's own rules from a Month Journal and compares it with InterFlex' "Balance" day by day.
+   Used by the card in Overblik and by tools/interflex-compare.mjs. Nothing is saved. */
+function ifxCompare(jdays,st,importPause=false){
+  const today=todayISO(),ifx=new Map(),rows={};
+  for(const d of [...jdays].sort((a,b)=>a.iso<b.iso?-1:1)){
+    if(d.iso>=today)continue;
+    const row=journalToRow(d,null,st);
+    // Simple days: the app's own lunch rule decides, so a wrong rule shows up. Other days keep InterFlex' pause, as the import does.
+    const simple=d.work.length===1&&!d.abs.some(a=>a.st||a.en);
+    if(!importPause&&simple)delete row.pause;
+    delete row.saldo;rows[d.iso]=row;
+    ifx.set(d.iso,{actual:d.actual??null,norm:d.norm??null,saldo:d.saldo,reason:(d.abs||[]).map(a=>a.reason).join(', ')});
+  }
+  return ifxCompareRows(rows,ifx,st);
+}
+// rows: the app's rows without InterFlex' balance. ifx: iso -> {actual, norm, saldo, reason} from InterFlex.
+function ifxCompareRows(rows,ifx,st){
+  const days=[...ifx.keys()].filter(iso=>ifx.get(iso).saldo!=null).sort();
+  if(days.length<2)return null;
+  // The app starts from InterFlex' balance at the end of the first day and then calculates on its own.
+  const anchor=days[0],calc=compute(rows,{...st,startDate:addDays(anchor,1),startFlex:ifx.get(anchor).saldo},false);
+  const r2=n=>n==null?null:Math.round(n*100)/100,out=[];
+  let prev=ifx.get(anchor).saldo,prevIso=anchor,appSaldo=prev,bad=0,firstBad=null;
+  for(const iso of days.slice(1)){
+    const x=calc[iso],i=ifx.get(iso),r=x.r||{};
+    // A gap (days without InterFlex' balance in between): start again from InterFlex' balance, since those days are unknown.
+    const gap=iso!==addDays(prevIso,1);prevIso=iso;
+    const ifDelta=r2(i.saldo-prev);prev=i.saldo;
+    appSaldo=gap?i.saldo:appSaldo+x.flex;
+    const diff=r2(appSaldo-i.saldo),dayDiff=gap?0:r2(x.flex-ifDelta),why=[];
+    if(gap)why.push('starter forfra fra InterFlex\' saldo efter dage uden data');
+    else if(Math.abs(dayDiff)>=0.005){
+      if(i.actual!=null&&Math.abs(r2(x.netto)-i.actual)>=0.005)why.push(`netto ${f2(x.netto)} mod InterFlex ${f2(i.actual)}`+(x.brutto!=null?` (pause ${x.pause} min${x.manual!=null?' fra InterFlex':' efter appens regel'})`:''));
+      if(i.norm!=null&&Math.abs(x.norm-i.norm)>=0.005&&!(x.norm===0&&i.actual!=null&&Math.abs(r2(i.actual-ifDelta))<0.005))why.push(`normtid ${f2(x.norm)} mod InterFlex ${f2(i.norm)}`);
+      if(x.iflxMiss)why.push('mangler stempling i InterFlex');
+      if(!why.length)why.push(`dagens flex ${fs(x.flex)||'0,00'} mod InterFlex ${fs(ifDelta)||'0,00'}`);
+    }
+    const ok=Math.abs(diff)<0.005&&Math.abs(dayDiff)<0.005;
+    if(!ok&&!why.length)why.push('følger af en tidligere dag');
+    if(!ok){bad++;firstBad=firstBad||iso}
+    const cause=!ok&&Math.abs(dayDiff)>=0.005;
+    out.push({cause,iso,wd:x.wd,we:x.we,tider:r.start||r.end?`${r.start||'?'}-${r.end||'?'}`:'',fravaer:i.reason||r.absence||x.hol||'',
+      ifAct:i.actual,appNet:x.brutto!=null?r2(x.netto):0,ifNorm:i.norm,appNorm:x.norm,ifDelta,appFlex:r2(x.flex),
+      ifSaldo:i.saldo,appSaldo:r2(appSaldo),diff,dayDiff,ok,why:why.join('; ')});
+  }
+  return{anchor,anchorSaldo:ifx.get(anchor).saldo,days:out,bad,firstBad};
+}
 let jrnPending=null;
 function handleJournal(res,box){
   const today=todayISO(),days=res.days.filter(d=>d.iso<today);
@@ -1562,6 +1655,8 @@ $('yearSel').onchange=e=>{viewYear=+e.target.value;dayM=null;compute();renderOve
 $('dayPrev').onclick=()=>dayStep(-1);$('dayNext').onclick=()=>dayStep(1);$('dayNow').onclick=()=>{dayM=null;if(viewYear!==NOW_Y){viewYear=NOW_Y;compute();renderOverview()}else renderDays()};
 $('payPrev').onclick=()=>{payOffset--;renderPay()};$('payNext').onclick=()=>{payOffset++;renderPay()};$('payNow').onclick=()=>{payOffset=0;renderPay()};
 $('payXlsx').onclick=payXlsx;
+$('cmpBtn').onclick=()=>$('cmpFile').click();
+$('cmpFile').onchange=e=>{const fl=[...e.target.files];e.target.value='';if(fl.length)cmpOpen(fl).catch(err=>toast(err.message||'Filen kunne ikke læses.'))};
 $('slipBtn').onclick=()=>$('slipFile').click();
 $('slipFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)slipOpen(f)};
 $('monthTbl').onclick=e=>{const tr=e.target.closest('tr[data-m]');if(!tr)return;weekStart=mondayOf(isoOf(viewYear,+tr.dataset.m,1));compute();location.hash='uge';refreshWeek()};
