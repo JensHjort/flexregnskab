@@ -1,5 +1,13 @@
 # Ændringer
 
+## 1.13.0 (2026-12-11)
+
+- Fravær har to nye valg:
+  - **Feriefridag**: tæller som feriefridag på lønsedlen og trækkes ikke fra "Ferie tilbage".
+  - **Syg en del af dagen**: der kommer et felt "Syg", hvor du skriver timer (fx 2,5) eller fra–til (fx 12:30-15:00). Sygetimerne tæller med i flex som i InterFlex og som Sygeløn i "Tjek lønseddel", ikke som arbejdede timer.
+- Delvis sygdom fra InterFlex-importen ("Sygdom 12:48–14:35" i noten) bliver læst på samme måde.
+- CSV-filen har en ny kolonne "Syg (timer/tid)".
+
 ## 1.12.1 (2026-12-11)
 
 Pænere og tydeligere "Tjek lønseddel" og "Sammenlign med InterFlex":
