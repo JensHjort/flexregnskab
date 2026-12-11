@@ -1,5 +1,14 @@
 # Ændringer
 
+## 1.10.0 (2026-12-11)
+
+- Ny knap "Tjek lønseddel (PDF)" under Overblik → Lønperiode. Vælg lønsedlen som PDF, så læser appen perioden og lønlinjerne og stiller dem op mod appens egne tal for samme periode:
+  - 2000 Basisløn mod arbejdede timer netto, 2050 udb/hensættelse flex mod flex i perioden, 2600 Sygeløn mod sygetimer, 2500 Udbetaling feriefritimer mod feriefridage, og de betalte timer i alt mod normtiden minus ferie.
+  - Hver linje får "Passer" eller forskellen i timer. Appen tjekker også, at timer × sats giver beløbet, og viser timesats, udbetalt beløb, ferie rest og feriefri-saldo.
+  - Lønperioden skifter selv til lønsedlens periode.
+- Lønsedlen læses kun i browseren med pdf.js. Den sendes ingen steder hen, gemmes ikke og ligger ikke i cachen; den er væk, når du trykker "Luk" eller lukker siden. Kun selve pdf.js-biblioteket hentes fra nettet og caches som de andre biblioteker.
+- Læser lønsedler i formatet |LnArt|Specifikation|Grundlag|Timer/Antal|Sats|Beløb|. Andre formater giver en besked i stedet for forkerte tal.
+
 ## 1.9.2 (2026-12-10)
 
 Saldoen regnes nu som i InterFlex. Testet mod en hel måned fra InterFlex' Month Journal (november 2026), hvor alle dage nu giver samme saldo:
