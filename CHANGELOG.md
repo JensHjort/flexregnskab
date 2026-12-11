@@ -1,5 +1,16 @@
 # Ændringer
 
+## 1.12.1 (2026-12-11)
+
+Pænere og tydeligere "Tjek lønseddel" og "Sammenlign med InterFlex":
+
+- Begge tjek starter nu med en dom: grøn "Alle 7 tal passer" eller rød "2 af 7 tal passer ikke" med de tal, der afviger. InterFlex-sammenligningen siger "Saldoen afviger med −0,75 timer" og nævner de dage, hvor forskellen opstår.
+- "Sammenlign med InterFlex" har fået en overskrift som de andre kort, kortere tekst, og vejledningen til bogmærket folder sig sammen, når der er et resultat. "Luk" sidder i kortets top.
+- Forklaringen pr. dag siger nu fx "InterFlex trak 15 min pause, appen 30 min (din regel)".
+- På telefonen står der "Vælg en gemt Month Journal…" og "Bogmærket virker kun på en computer" i stedet for et "Eller…" uden noget før.
+- Lønsedlen: kort linje om at den kun læses i browseren, valgte lønsedler vises som knapper, hvor den viste er markeret, og "Timer × sats passer" står ikke længere som en advarsel. "Tjek lønseddel (PDF)…" er en rigtig knap.
+- Tallene i Lønperiode står tættere på telefonen uden de halve streger.
+
 ## 1.12.0 (2026-12-11)
 
 - "Sammenlign med InterFlex" henter nu selv journalen med et bogmærke, ligesom importen. Træk knappen "Sammenlign med InterFlex" under Overblik op i favoritlinjen, åbn Month Journal i InterFlex, og klik på den. Den henter alle måneder, som InterFlex viser, og appen åbner med sammenligningen.
