@@ -1,5 +1,11 @@
 # Ændringer
 
+## 1.12.0 (2026-12-11)
+
+- "Sammenlign med InterFlex" henter nu selv journalen med et bogmærke, ligesom importen. Træk knappen "Sammenlign med InterFlex" under Overblik op i favoritlinjen, åbn Month Journal i InterFlex, og klik på den. Den henter alle måneder, som InterFlex viser, og appen åbner med sammenligningen.
+- Bogmærket er et andet end det til import. Data fra det går kun til sammenligningen: intet importeres eller gemmes, og fraværskalenderen hentes ikke. En gemt Month Journal kan stadig vælges som før.
+- På telefonen vises kun "vælg en gemt Month Journal", da bogmærker kræver en computer.
+
 ## 1.11.0 (2026-12-11)
 
 - Nyt kort "Sammenlign med InterFlex" under Overblik, under "Flex dag for dag". Vælg en Month Journal gemt fra InterFlex, og appen regner saldoen selv ud fra tiderne og stiller den op mod InterFlex' Balance dag for dag. Dage, hvor en forskel opstår, står med rødt og en forklaring, fx "netto 9,00 mod InterFlex 9,25 (pause 45 min efter appens regel)". Journalen læses kun i browseren og bliver ikke importeret, sendt eller gemt.

@@ -172,7 +172,7 @@ tr.fut td{color:var(--faint)}
 #cmpTbl td,#cmpTbl th{padding:8px 12px;font-size:14px}#cmpTbl tbody tr{cursor:default}
 #cmpTbl tr.we td{background:#fbfbfc;color:var(--muted)}
 #cmpTbl tr.bad td{background:var(--neg-soft)}#cmpTbl td.why{white-space:normal;min-width:16ch;font-size:13px;color:var(--neg)}
-#cmpTbl tr.smrow{display:none}#cmpTbl tr.smrow td{border-top:0;padding-top:0}
+#cmpTbl tr.smrow{display:none}@media (max-width:640px){.cmpbm{display:none!important}}#cmpTbl tr.smrow td{border-top:0;padding-top:0}
 @media (max-width:640px){#cmpTbl tr.smrow{display:table-row}#cmpBox .sum{padding:12px 16px}#cmpTbl .hm2{display:none}#cmpTbl td,#cmpTbl th{padding:8px 6px}}
 .slip{padding:16px 22px;border-bottom:1px solid var(--line)}
 .slip .small{font-size:13px}
@@ -281,8 +281,14 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
     <div class="card" id="cmpCard">
       <div class="pad">
         <span class="label">Sammenlign med InterFlex</span>
-        <p class="note" style="margin-top:6px">Tjek om appen regner flexsaldoen som InterFlex. Vælg en Month Journal, som du har gemt fra InterFlex (Ctrl+S). Appen regner saldoen selv ud fra tiderne og stiller den op mod InterFlex' Balance dag for dag. Journalen læses kun her i browseren. Den bliver ikke importeret, sendt eller gemt.</p>
-        <div class="row" style="margin-top:12px"><button class="ghost" id="cmpBtn">Vælg Month Journal…</button><input type="file" id="cmpFile" accept=".html,.htm,.txt,text/html,text/plain" multiple hidden></div>
+        <p class="note" style="margin-top:6px">Tjek om appen regner flexsaldoen som InterFlex. Appen regner saldoen selv ud fra tiderne i InterFlex' Month Journal og stiller den op mod InterFlex' Balance dag for dag. Intet bliver importeret eller gemt, og dine egne registreringer røres ikke.</p>
+        <ol class="note cmpbm" style="padding-left:20px;margin:10px 0 0;display:flex;flex-direction:column;gap:6px">
+          <li>Træk knappen op i din favoritlinje (kun første gang). Det er et andet bogmærke end det til import.
+            <div class="row" style="margin-top:8px"><a class="btn primary" id="cmpBmLink" href="#" title="Træk mig op i favoritlinjen">⤓ Sammenlign med InterFlex</a><button class="ghost" id="cmpBmCopy">Kopiér koden i stedet</button></div></li>
+          <li>Åbn <b>Month Journal</b> i InterFlex, og klik på bogmærket. Det henter alle de måneder, InterFlex viser.</li>
+          <li id="cmpBmStep3">Appen åbner af sig selv med sammenligningen her.</li>
+        </ol>
+        <div class="row" style="margin-top:12px"><button class="ghost" id="cmpBtn">Eller vælg en gemt Month Journal…</button><input type="file" id="cmpFile" accept=".html,.htm,.txt,text/html,text/plain" multiple hidden></div>
       </div>
       <div id="cmpBox" hidden></div>
     </div>
@@ -370,7 +376,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
 <script>
 "use strict";
 /* ---------- config ---------- */
-const APP_VERSION='1.11.0';
+const APP_VERSION='1.12.0';
 const CFG=Object.assign({googleClientId:'',msClientId:'',msTenant:'organizations',cloudFile:'Apps/Flexregnskab/flexregnskab.json'},window.FLEX_CONFIG||{});
 const MSAL_URL='https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
 const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -1091,11 +1097,13 @@ function dayStep(d){
 /* ---------- Sammenlign med InterFlex (kortet i Overblik) ----------
    The journal is read in the browser only and kept in CMP until "Luk" or the page closes. It is never imported, stored or sent. */
 let CMP=null,cmpOnly=false;
-async function cmpOpen(files){
+async function cmpOpen(files){cmpTexts(await Promise.all(files.map(async f=>decodeText(await f.arrayBuffer()))))}
+// Texts: saved pages, or what the compare bookmarklet fetched (CMP_MARK + pages joined by BM_SEP).
+function cmpTexts(texts){
   const days=new Map();let n=0;
-  for(const f of files){const t=decodeText(await f.arrayBuffer());
-    for(const p of (t.startsWith(BM_MARK)?t.slice(BM_MARK.length):t).split(BM_SEP)){const j=parseMonthJournal(p);if(j){n++;for(const d of j.days)days.set(d.iso,d)}}}
-  if(!n){toast('Filen ligner ikke en Month Journal fra InterFlex.');return}
+  for(const t of texts)
+    for(const p of t.replace(/^FLEXREGNSKAB-[A-Z]+/,'').split(BM_SEP)){const j=parseMonthJournal(p);if(j){n++;for(const d of j.days)days.set(d.iso,d)}}
+  if(!n){toast('Fandt ingen Month Journal fra InterFlex.');return}
   const res=ifxCompare([...days.values()],S.settings);
   if(!res){toast('Journalen har for få afsluttede dage til at sammenligne.');return}
   CMP=res;cmpOnly=res.bad>0;renderCmp();$('cmpBox').scrollIntoView({behavior:'smooth',block:'start'});
@@ -1451,7 +1459,7 @@ function handleJournal(res,box){
 }
 const dnum=n=>String(n).replace('.',',');
 // Recognise one or more pages from InterFlex (a bookmarklet bundle holds several) and show the right import.
-const BM_MARK='FLEXREGNSKAB-IMPORT',BM_SEP='\n<!--FLEXREGNSKAB-SIDE-->\n';
+const BM_MARK='FLEXREGNSKAB-IMPORT',CMP_MARK='FLEXREGNSKAB-SAMMENLIGN',BM_SEP='\n<!--FLEXREGNSKAB-SIDE-->\n';
 function importHtml(text){
   const box=$('xlsBox'),pages=text.split(BM_SEP).filter(p=>p.trim());
   const journals=[],cals=[];
@@ -1473,6 +1481,9 @@ function importHtml(text){
   }
   return true;
 }
+function receiveCompare(payload){
+  location.hash='overblik';cmpTexts([payload]);
+}
 function receiveImport(payload){
   location.hash='indstillinger';importHtml(payload.slice(BM_MARK.length));
   setTimeout(()=>$('xlsBox').scrollIntoView({behavior:'smooth',block:'center'}),80);
@@ -1480,13 +1491,18 @@ function receiveImport(payload){
 document.addEventListener('paste',e=>{
   const t=e.clipboardData&&e.clipboardData.getData('text');if(!t)return;
   if(t.startsWith(BM_MARK)){e.preventDefault();receiveImport(t);return}
+  if(t.startsWith(CMP_MARK)){e.preventDefault();receiveCompare(t);return}
   if(/class="iflxMojou|iflxAbsenceCalendar/.test(t)){e.preventDefault();receiveImport(BM_MARK+t)}
 });
 // Data sent straight from the bookmarklet (InterFlex tab opened this app). Nothing is saved before the user confirms.
 window.addEventListener('message',e=>{
-  const d=e.data;if(!d||d.type!=='flexregnskab-import'||typeof d.payload!=='string'||!d.payload.startsWith(BM_MARK))return;
+  const d=e.data;if(!d||d.type!=='flexregnskab-import'||typeof d.payload!=='string')return;
+  const cmp=d.payload.startsWith(CMP_MARK);if(!cmp&&!d.payload.startsWith(BM_MARK))return;
   try{e.source&&e.source.postMessage({type:'flexregnskab-received'},e.origin==='null'?'*':e.origin)}catch(_){}
-  window.focus();receiveImport(d.payload);toast('Data modtaget fra InterFlex. Tjek og bekræft importen.');
+  window.focus();
+  // The compare bookmarklet's data only feeds the comparison card: nothing is imported or saved.
+  if(cmp){receiveCompare(d.payload);toast('Data modtaget fra InterFlex. Sammenligningen står under Overblik.');}
+  else{receiveImport(d.payload);toast('Data modtaget fra InterFlex. Tjek og bekræft importen.');}
 });
 if(window.opener)try{window.opener.postMessage({type:'flexregnskab-ready'},'*')}catch(e){}
 
@@ -1494,7 +1510,7 @@ if(window.opener)try{window.opener.postMessage({type:'flexregnskab-ready'},'*')}
    JavaScript so it also works if InterFlex runs in Internet Explorer mode. Serialised with toString(). */
 function flexBookmarklet(APP,MARK,SEP){
   var pages=[],payload=null,appWin=null,appOrigin=null,sent=false,jdoc=null,adoc=null,base=null,pdoc=null,pArea=-1,log=[],ifr=null;
-  var JRN=/class="?iflxMojou/i,CAL=/iflxAbsenceCalendar/,MON=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
+  var CMPM=/SAMMENLIGN/.test(MARK),JRN=/class="?iflxMojou/i,CAL=/iflxAbsenceCalendar/,MON=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
   function html(d){return d.documentElement.outerHTML}
   // Walk every frame we may read: journal, absence calendar, InterFlex's folder and the biggest visible page for the panel.
   function walk(w){try{var d=w.document,u=String(d.location.href),h=d.documentElement.innerHTML,mm=u.match(/^(https?:\/\/[^?#]*\/iflx\/[^\/]+\/)/i);
@@ -1519,7 +1535,7 @@ function flexBookmarklet(APP,MARK,SEP){
   function post(){if(appWin&&payload&&!sent){try{appWin.postMessage({type:'flexregnskab-import',payload:payload},appOrigin)}catch(e){}}}
   window.addEventListener('message',function(e){if(e.origin!==appOrigin||!e.data)return;
     if(e.data.type==='flexregnskab-ready')post();
-    if(e.data.type==='flexregnskab-received'){sent=true;say('Sendt til Flexregnskab. Bekræft importen i appen.'+(log.length?' Nogle måneder manglede, se Detaljer.':''))}});
+    if(e.data.type==='flexregnskab-received'){sent=true;say('Sendt til Flexregnskab. '+(CMPM?'Se sammenligningen i appen.':'Bekræft importen i appen.')+(log.length?' Nogle måneder manglede, se Detaljer.':''))}});
   function copy(){var a=D.createElement('textarea');a.value=payload;a.style.cssText='position:fixed;top:0;left:0;opacity:0';D.body.appendChild(a);a.focus();a.select();
     var ok=false;try{ok=D.execCommand('copy')}catch(e){}a.parentNode.removeChild(a);
     say(ok?'Kopieret. Gå til Flexregnskab og tryk <b>Ctrl+V</b>.':'Kunne ikke kopiere. Gem siden med Ctrl+S og importer filen i stedet.')}
@@ -1534,7 +1550,7 @@ function flexBookmarklet(APP,MARK,SEP){
     post();setTimeout(function(){if(appWin&&!sent)say(st.innerHTML.replace(' Sender til appen…','')+' Appen svarede ikke. Brug Kopiér og tryk Ctrl+V i appen.')},6000);
   }
   // Without a web address (e.g. a saved page) we can only take what is on screen.
-  if(!base){if(jdoc)pages.push(html(jdoc));if(adoc)pages.push(html(adoc));finish('');return}
+  if(!base){if(jdoc)pages.push(html(jdoc));if(adoc&&!CMPM)pages.push(html(adoc));finish('');return}
   function fresh(u){return u+(u.indexOf('?')<0?'?':'&')+'_flx='+new Date().getTime()}
   function req(url,cb){var x=new XMLHttpRequest();x.open('GET',url,true);try{x.overrideMimeType('text/html; charset=windows-1252')}catch(er){}
     x.onreadystatechange=function(){if(x.readyState===4)cb(x.status>=200&&x.status<400?x.responseText:'',x.status)};try{x.send(null)}catch(er){cb('',0)}}
@@ -1544,7 +1560,7 @@ function flexBookmarklet(APP,MARK,SEP){
   function waitDoc(test,cb){var t0=new Date().getTime();(function poll(){var d=findDoc(ifr.contentWindow,test);if(d){cb(d);return}
       if(new Date().getTime()-t0>20000){cb(null);return}setTimeout(poll,300)})()}
   // InterFlex remembers the last year shown, so choose each year explicitly: last year first, this year last.
-  function calendar(cb){var Y=new Date().getFullYear(),years=[Y-1,Y],k=0;
+  function calendar(cb){if(CMPM){cb();return}var Y=new Date().getFullYear(),years=[Y-1,Y],k=0;
     var isCal=function(y){return function(d){if(!(d.forms&&d.forms.iflxAbsenceCalendarFrm))return false;var h=d.documentElement.innerHTML;
       return !y||yearOf(h)===y||/not yet employed|endnu ikke ansat/i.test(h)}};
     (function next(){if(k>=years.length){cb();return}
@@ -1594,15 +1610,21 @@ function flexBookmarklet(APP,MARK,SEP){
       go(cur,dt,function(nd){if(nd){pages.push(html(nd));cur=nd}else{failed++;cur=findJ(ifr.contentWindow,null)||cur}next()})})();
   });
 }
-function bookmarkletCode(){
+// The same bookmarklet serves import (BM_MARK) and the comparison in Overblik (CMP_MARK, journal only, nothing imported).
+function bookmarkletCode(mark=BM_MARK){
   const app=location.protocol.startsWith('http')?location.origin+location.pathname:'';
-  return 'javascript:'+encodeURIComponent('('+flexBookmarklet.toString()+')('+JSON.stringify(app)+','+JSON.stringify(BM_MARK)+','+JSON.stringify(BM_SEP)+')');
+  return 'javascript:'+encodeURIComponent('('+flexBookmarklet.toString()+')('+JSON.stringify(app)+','+JSON.stringify(mark)+','+JSON.stringify(BM_SEP)+')');
 }
 $('bmLink').href=bookmarkletCode();
 if(!location.protocol.startsWith('http'))$('bmStep3').innerHTML='Klik <b>Kopiér</b> i panelet, kom tilbage hertil, og tryk <b>Ctrl+V</b>. (Ligger appen på en webadresse, åbner den af sig selv med data klar.)';
 $('bmLink').onclick=e=>{e.preventDefault();toast('Træk knappen op i favoritlinjen i stedet for at klikke.')};
 $('bmCopy').onclick=async()=>{const code=bookmarkletCode();
   try{await navigator.clipboard.writeText(code);toast('Koden er kopieret. Opret et nyt bogmærke, og indsæt koden som adresse.')}
+  catch(e){toast('Kunne ikke kopiere koden.')}};
+$('cmpBmLink').href=bookmarkletCode(CMP_MARK);
+if(!location.protocol.startsWith('http'))$('cmpBmStep3').innerHTML='Klik <b>Kopiér</b> i panelet, kom tilbage hertil, og tryk <b>Ctrl+V</b>. (Ligger appen på en webadresse, åbner den af sig selv med sammenligningen.)';
+$('cmpBmLink').onclick=e=>{e.preventDefault();toast('Træk knappen op i favoritlinjen i stedet for at klikke.')};
+$('cmpBmCopy').onclick=async()=>{try{await navigator.clipboard.writeText(bookmarkletCode(CMP_MARK));toast('Koden er kopieret. Opret et nyt bogmærke, og indsæt koden som adresse.')}
   catch(e){toast('Kunne ikke kopiere koden.')}};
 
 let xlsPending=null;

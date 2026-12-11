@@ -102,7 +102,7 @@ function main(){
     const text=readText(f);
     if(/\.csv$/i.test(f)){const d=A.parseCsv(text);if(!d)fail(f+' ligner ikke en datafil fra Flexregnskab.');
       settings=d.settings;csvRows={};for(const k in d.months)Object.assign(csvRows,d.months[k]);continue}
-    const pages=(text.startsWith(A.BM_MARK)?text.slice(A.BM_MARK.length):text).split(A.BM_SEP);let n=0;
+    const pages=text.replace(/^FLEXREGNSKAB-[A-Z]+/,'').split(A.BM_SEP);let n=0;
     for(const p of pages){const j=A.parseMonthJournal(p);if(!j)continue;n++;for(const d of j.days)journalDays.set(d.iso,d)}
     if(!n)fail(f+' indeholder ingen "Month Journal" fra InterFlex. (Abs. Calendar alene kan ikke bruges, den har ingen saldo.)');
   }
