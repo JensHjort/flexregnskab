@@ -5,6 +5,15 @@
 - Nyt kort "Sammenlign med InterFlex" under Overblik, under "Flex dag for dag". Vælg en Month Journal gemt fra InterFlex, og appen regner saldoen selv ud fra tiderne og stiller den op mod InterFlex' Balance dag for dag. Dage, hvor en forskel opstår, står med rødt og en forklaring, fx "netto 9,00 mod InterFlex 9,25 (pause 45 min efter appens regel)". Journalen læses kun i browseren og bliver ikke importeret, sendt eller gemt.
 - Samme sammenligning som kommandolinje: `node tools/interflex-compare.mjs` (se `tools/README.md`). Den bruger appens egen kode, så de to altid regner ens.
 
+## 1.10.0 (2026-12-11)
+
+- Ny knap "Tjek lønseddel (PDF)" under Overblik → Lønperiode. Vælg lønsedlen som PDF, så læser appen perioden og lønlinjerne og stiller dem op mod appens egne tal for samme periode:
+  - 2000 Basisløn mod arbejdede timer netto, 2050 udb/hensættelse flex mod flex i perioden, 2600 Sygeløn mod sygetimer, 2500 Udbetaling feriefritimer mod feriefridage, og de betalte timer i alt mod normtiden minus ferie.
+  - Hver linje får "Passer" eller forskellen i timer. Appen tjekker også, at timer × sats giver beløbet, og viser timesats, udbetalt beløb, ferie rest og feriefri-saldo.
+  - Lønperioden skifter selv til lønsedlens periode.
+- Lønsedlen læses kun i browseren med pdf.js. Den sendes ingen steder hen, gemmes ikke og ligger ikke i cachen; den er væk, når du trykker "Luk" eller lukker siden. Kun selve pdf.js-biblioteket hentes fra nettet og caches som de andre biblioteker.
+- Læser lønsedler i formatet |LnArt|Specifikation|Grundlag|Timer/Antal|Sats|Beløb|. Andre formater giver en besked i stedet for forkerte tal.
+
 ## 1.9.2 (2026-12-10)
 
 Saldoen regnes nu som i InterFlex. Testet mod en hel måned fra InterFlex' Month Journal (november 2026), hvor alle dage nu giver samme saldo:

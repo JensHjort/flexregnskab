@@ -174,6 +174,16 @@ tr.fut td{color:var(--faint)}
 #cmpTbl tr.bad td{background:var(--neg-soft)}#cmpTbl td.why{white-space:normal;min-width:16ch;font-size:13px;color:var(--neg)}
 #cmpTbl tr.smrow{display:none}#cmpTbl tr.smrow td{border-top:0;padding-top:0}
 @media (max-width:640px){#cmpTbl tr.smrow{display:table-row}#cmpBox .sum{padding:12px 16px}#cmpTbl .hm2{display:none}#cmpTbl td,#cmpTbl th{padding:8px 6px}}
+.slip{padding:16px 22px;border-bottom:1px solid var(--line)}
+.slip .small{font-size:13px}
+.slip ul{margin:6px 0;padding-left:20px}
+.slip td:first-child{white-space:normal}.slip .row.spread{flex-wrap:nowrap}
+@media (max-width:640px){.slip{padding:14px 16px}.slip td,.slip th{padding:8px 6px;font-size:14px}.slip td .small{display:none}.slip .lg{display:none}.slip td,.slip th{padding:8px 4px}}
+.slip .sm{display:none}@media (max-width:640px){.slip .sm{display:inline}}
+.slip h3{font-size:16px;font-weight:700;margin:0 0 4px}
+.slip .tframe{margin:10px 0}
+.slip td.ok{color:var(--pos);font-weight:600}.slip td.bad{color:var(--neg);font-weight:600}
+.slip details summary{color:var(--accent);padding:8px 0}
 .empty{padding:40px 22px;text-align:center;color:var(--muted)}
 .empty p{max-width:46ch;margin:6px auto}
 .note{font-size:14.5px;color:var(--muted);margin:0;max-width:68ch}
@@ -248,11 +258,12 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
         <button class="icon" id="payNext" aria-label="Næste lønperiode">›</button>
       </div>
       <div class="paystats" id="payStats"></div>
+      <div id="slipBox" hidden></div>
       <details id="payDaysBox">
         <summary>Vis dagene i perioden</summary>
         <div class="tframe"><table id="payTbl"></table></div>
       </details>
-      <div class="row" style="padding:4px 22px 18px"><button id="payXlsx">Hent perioden som Excel</button><span class="note" id="payNote"></span></div>
+      <div class="row" style="padding:4px 22px 18px"><button id="payXlsx">Hent perioden som Excel</button><button class="ghost" id="slipBtn">Tjek lønseddel (PDF)</button><input type="file" id="slipFile" accept="application/pdf,.pdf" hidden><span class="note" id="payNote"></span></div>
     </div>
     <div class="card">
       <div class="pad" style="padding-bottom:0"><span class="label">Flexsaldo gennem året</span></div>
@@ -362,6 +373,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
 const APP_VERSION='1.11.0';
 const CFG=Object.assign({googleClientId:'',msClientId:'',msTenant:'organizations',cloudFile:'Apps/Flexregnskab/flexregnskab.json'},window.FLEX_CONFIG||{});
 const MSAL_URL='https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
+const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const SCOPES=['User.Read','Files.ReadWrite'];
 
@@ -940,6 +952,7 @@ function renderPay(){
         `<td class="r n">${x.brutto!=null?f2(x.netto):''}</td><td class="r n ${sgn(x.flex)}">${x.open||x.saldo==null||Math.abs(x.flex)<0.005?'':fs(x.flex)}</td><td>${note}</td></tr>`}).join('')+
     `</tbody><tfoot><tr><td>I alt</td><td class="hm2"></td><td class="hm2"></td><td class="hm2"></td><td class="r n">${f2(net)}</td><td class="r n ${sgn(flex)}">${fs(flex)}</td><td></td></tr></tfoot>`;
   $('payNote').textContent=running?'Perioden er ikke slut endnu.':'';
+  renderSlip();
 }
 async function payXlsx(){
   const b=$('payXlsx');b.disabled=true;
@@ -954,6 +967,99 @@ async function payXlsx(){
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Lønperiode');
     offer(`Lønperiode ${start} til ${end}.xlsx`,new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   }catch(e){toast(e.message||'Excel-filen kunne ikke laves.')}
+  b.disabled=false;
+}
+/* ---------- Tjek lønseddel ----------
+   The payslip PDF is read here in the browser only. It is never uploaded, stored or cached:
+   the parsed figures live in the variable SLIP until the page is closed or "Luk" is pressed. */
+let SLIP=null;
+const slipNum=t=>{t=String(t||'').trim();if(!/\d/.test(t)||/%/.test(t))return null;const neg=/-$/.test(t);const v=parseFloat(t.replace(/-$/,'').replace(/\./g,'').replace(',','.'));return isNaN(v)?null:neg?-v:v};
+const dkIso=(d,m,y)=>`${y}-${m}-${d}`;
+async function slipText(buf){
+  if(!window.pdfjsLib)await loadScript(PDFJS_URL);
+  pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER;
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,out=[];
+  try{for(let n=1;n<=doc.numPages;n++){
+    const tc=await (await doc.getPage(n)).getTextContent(),rows=new Map();
+    for(const it of tc.items){const y=Math.round(it.transform[5]);if(!rows.has(y))rows.set(y,[]);rows.get(y).push(it)}
+    for(const y of [...rows.keys()].sort((a,b)=>b-a))out.push(rows.get(y).sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(''));
+  }}finally{doc.destroy()}
+  return out;
+}
+// Reads the payslip layout with columns |LnArt|Specifikation|Grundlag|Timer/Antal|Sats|Beløb|.
+function parseSlip(lines){
+  const txt=lines.join('\n'),p=/Periode:\s*(\d\d)\.(\d\d)\.(\d{4})\s*-\s*(\d\d)\.(\d\d)\.(\d{4})/.exec(txt);
+  if(!p)return null;
+  const rows=[];
+  for(const l of lines){const c=l.split('|');if(c.length<8)continue;
+    const code=c[1].trim();if(!/^[\/\w]{3,4}$/.test(code)||code==='LnArt')continue;
+    rows.push({code,name:c[2].trim(),grundlag:slipNum(c[3]),timer:slipNum(c[4]),sats:slipNum(c[5]),belob:slipNum(c[6])});}
+  const m=(re)=>{const x=re.exec(txt);return x?slipNum(x[1]):null};
+  return{start:dkIso(p[1],p[2],p[3]),end:dkIso(p[4],p[5],p[6]),rows,
+    udbetalt:m(/Overført til konto[^\n]*\|\s*([\d.,]+-?)\s*\|\s*$/m),
+    ferieRest:m(/\|\s*Ferie rest\s+([\d.,]+-?)\s*\|/),feriefri:m(/\|\s*Feriefri\s+([\d.,]+-?)\s*\|/)};
+}
+const isFeriefri=r=>/feriefri/i.test((r&&r.comment)||'')||/feriefri/i.test((r&&r.absence)||'');
+// The app's own figures for any date range.
+function appPeriod(start,end){
+  const ys=[+start.slice(0,4),+end.slice(0,4)];
+  if(!CALC||!CALC[addDays(start,-1)]||!CALC[end]){PAY_YEARS=[ys[0]-(start.slice(5,7)==='01'?1:0),ys[1]];compute()}
+  const st=S.settings,a={arb:0,flex:0,syg:0,feriefri:0,ferie:0,betalt:0,miss:0,open:0,fmd:0};
+  for(let iso=start;iso<=end;iso=addDays(iso,1)){const x=CALC[iso];if(!x)continue;const r=x.r||{};
+    a.arb+=x.netto;if(!x.open&&x.saldo!=null)a.flex+=x.flex;if(x.open)a.open++;if(x.missing)a.miss++;
+    if(x.we||x.hol)continue;
+    const nd=pnum(st.norm&&st.norm[x.wd])??7.4;
+    if(x.c==='syg')a.syg+=Math.max(0,nd-x.netto);
+    if(x.c==='ferie'){if(isFeriefri(r))a.feriefri+=nd;else{a.ferie+=nd;continue}}
+    if(x.c==='fri'&&/uden løn/i.test(r.comment||''))continue;
+    if(x.c==='fri'&&/fri med løn/i.test(r.comment||''))a.fmd+=nd;
+    a.betalt+=nd;}
+  return a;
+}
+function renderSlip(){
+  const box=$('slipBox');if(!SLIP){box.hidden=true;box.innerHTML='';return}
+  const s=SLIP,a=appPeriod(s.start,s.end),h=code=>s.rows.filter(r=>r.code===code&&r.timer!=null).reduce((t,r)=>t+r.timer,0);
+  const has=code=>s.rows.some(r=>r.code===code);
+  const hourRows=s.rows.filter(r=>r.timer!=null&&r.sats!=null&&!/^\//.test(r.code));
+  const cmp=[
+    ['Arbejdede timer','2000 Basisløn',h('2000'),a.arb],
+    ['Flex i perioden','2050 udb/hensættelse flex',h('2050'),a.flex],
+    ['Sygdom (timer)','2600 Sygeløn',h('2600'),a.syg],
+    ['Feriefridage (timer)','2500 Udbetaling feriefritimer',h('2500'),a.feriefri],
+    ['Betalte timer i alt','timer på lønlinjerne, med beløbets fortegn',hourRows.reduce((t,r)=>t+Math.abs(r.timer)*(r.belob!=null&&r.belob<0?-1:1),0),a.betalt]];
+  const row=([lbl,src,v,app],i)=>{const d=v-app,ok=Math.abs(d)<0.005,rnd=!ok&&Math.abs(d)<0.0151,f=i===1?fs:f2;
+    return `<tr><td><b>${lbl}</b><br><span class="small muted">${src}</span></td><td class="r n">${f(v)}</td><td class="r n">${f(app)}</td><td class="r n ${ok||rnd?'ok':'bad'}">${ok?'<span class="lg">Passer</span><span class="sm">✓</span>':rnd?'<span class="lg">Passer (afrunding '+fs(d)+')</span><span class="sm">✓</span>':fs(d)}</td></tr>`};
+  const math=s.rows.filter(r=>r.timer!=null&&r.sats!=null&&r.belob!=null&&Math.abs(Math.abs(r.timer*r.sats)-Math.abs(r.belob))>0.015);
+  const sats=(s.rows.find(r=>r.code==='2000')||{}).sats;
+  const warn=[];
+  if(a.open)warn.push(`${a.open} dag(e) i perioden er ikke slut endnu.`);
+  if(a.miss)warn.push(`${a.miss} hverdag(e) mangler registrering i appen, så appens tal er for lave.`);
+  if(a.fmd)warn.push(`"Fri med løn" (${f2(a.fmd)} timer) er regnet med i appens betalte timer.`);
+  if(math.length)warn.push('Timer × sats giver ikke beløbet på: '+math.map(r=>esc(r.code+' '+r.name)).join(', ')+'.');
+  else if(hourRows.length)warn.push('Timer × sats giver beløbet på alle linjer med timer.');
+  if(!has('2000'))warn.push('Lønsedlen har ingen linje 2000 Basisløn. Måske har den et andet format end forventet.');
+  const known=new Set(['2000','2050','2600','2500']),other=hourRows.filter(r=>!known.has(r.code));
+  if(other.length)warn.push('Linjer med timer, som appen ikke sammenligner endnu: '+other.map(r=>esc(`${r.code} ${r.name} (${f2(r.timer)})`)).join(', ')+'.');
+  box.hidden=false;
+  box.innerHTML=`<div class="slip"><div class="row spread"><h3>Lønseddel ${shortD(s.start)} – ${shortD(s.end)} ${s.end.slice(0,4)}</h3><button class="ghost" id="slipClose">Luk</button></div>
+    <p class="small muted">Lønsedlen er kun læst her i browseren. Den er ikke sendt nogen steder og er ikke gemt. Når du lukker den eller siden, er den væk.</p>
+    <div class="tframe"><table><thead><tr><th></th><th class="r">Løn<span class="lg">seddel</span></th><th class="r">App<span class="lg">en</span></th><th class="r"><span class="lg">Forskel</span><span class="sm">±</span></th></tr></thead><tbody>${cmp.map(row).join('')}</tbody></table></div>
+    <p class="small">${[sats!=null?`Timesats ${f2(sats)} kr.`:'',s.udbetalt!=null?`Udbetalt ${s.udbetalt.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2})} kr.`:'',
+      s.ferieRest!=null?`Ferie rest ${f2(s.ferieRest)} timer`:'',s.feriefri!=null?`feriefri-saldo ${f2(s.feriefri)} timer`:'',a.ferie?`ferie i perioden ifølge appen ${f2(a.ferie)} timer`:''].filter(Boolean).join(' · ')}</p>
+    ${warn.length?`<ul class="small">${warn.map(w=>`<li>${w}</li>`).join('')}</ul>`:''}
+    <details><summary>Alle linjer på lønsedlen</summary><div class="tframe"><table><thead><tr><th>Art</th><th>Specifikation</th><th class="r">Timer/antal</th><th class="r">Sats</th><th class="r">Beløb</th></tr></thead><tbody>${
+      s.rows.map(r=>`<tr><td class="n">${esc(r.code)}</td><td>${esc(r.name)}</td><td class="r n">${r.timer==null?'':f2(r.timer)}</td><td class="r n">${r.sats==null?'':f2(r.sats)}</td><td class="r n">${r.belob==null?'':r.belob.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`).join('')}</tbody></table></div></details></div>`;
+  $('slipClose').onclick=()=>{SLIP=null;renderSlip()};
+}
+async function slipOpen(file){
+  const b=$('slipBtn');b.disabled=true;
+  try{
+    const s=parseSlip(await slipText(await file.arrayBuffer()));
+    if(!s)throw new Error('Fandt ingen lønperiode i PDF\'en. Er det en lønseddel?');
+    SLIP=s;
+    for(let o=1;o>=-36;o--)if(payRange(o).start===s.start){payOffset=o;break}
+    renderPay();$('slipBox').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){toast(e.message||'Lønsedlen kunne ikke læses.')}
   b.disabled=false;
 }
 /* ---------- Flex dag for dag (én måned ad gangen) ---------- */
@@ -1551,6 +1657,8 @@ $('payPrev').onclick=()=>{payOffset--;renderPay()};$('payNext').onclick=()=>{pay
 $('payXlsx').onclick=payXlsx;
 $('cmpBtn').onclick=()=>$('cmpFile').click();
 $('cmpFile').onchange=e=>{const fl=[...e.target.files];e.target.value='';if(fl.length)cmpOpen(fl).catch(err=>toast(err.message||'Filen kunne ikke læses.'))};
+$('slipBtn').onclick=()=>$('slipFile').click();
+$('slipFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)slipOpen(f)};
 $('monthTbl').onclick=e=>{const tr=e.target.closest('tr[data-m]');if(!tr)return;weekStart=mondayOf(isoOf(viewYear,+tr.dataset.m,1));compute();location.hash='uge';refreshWeek()};
 for(const f of SF)$('s-'+f).addEventListener('input',settingsChanged);
 $('normFields').addEventListener('input',settingsChanged);
