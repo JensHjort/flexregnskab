@@ -85,6 +85,9 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mu
 .dhead span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .dhead .r,.day .r{text-align:right}
 .day{border-top:1px solid var(--line)}
+.day .sk{display:none;grid-column:1/-1;align-items:center;gap:10px;font-size:14px}.day.sickp .sk{display:flex;flex-wrap:wrap}
+.day .sk input{width:200px;max-width:60%}.day .sk small{color:var(--muted);font-size:12.5px}
+@media (max-width:640px){.day.sickp{grid-template-areas:"dn dn net flx" "st en pa ab" "sk sk sk sk"}.day .sk{grid-area:sk}.day .sk input{flex:1;width:auto;max-width:none}.day .sk small{flex-basis:100%}}
 .day:first-of-type{border-top:0}
 .day .dn{display:flex;flex-direction:column;line-height:1.2}
 .day .dn b{font-weight:600}
@@ -389,7 +392,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
 <script>
 "use strict";
 /* ---------- config ---------- */
-const APP_VERSION='1.12.1';
+const APP_VERSION='1.13.0';
 const CFG=Object.assign({googleClientId:'',msClientId:'',msTenant:'organizations',cloudFile:'Apps/Flexregnskab/flexregnskab.json'},window.FLEX_CONFIG||{});
 const MSAL_URL='https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
 const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -400,7 +403,7 @@ const SCOPES=['User.Read','Files.ReadWrite'];
 const WD=['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
 const WDL=['mandag','tirsdag','onsdag','torsdag','fredag','lørdag','søndag'];
 const MONTHS=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
-const ABS=[['','Arbejde'],['Ferie','Ferie'],['Syg','Syg'],['Flexfri','Flexfri'],['Fri','Fri / helligdag']];
+const ABS=[['','Arbejde'],['Ferie','Ferie'],['Feriefridag','Feriefridag'],['Syg','Syg'],['Syg delvis','Syg en del af dagen'],['Flexfri','Flexfri'],['Fri','Fri / helligdag']];
 const NOW_Y=new Date().getFullYear();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -724,8 +727,8 @@ function splitCsv(line,d){const out=[];let cur='',q=false;
 function toCsv(){
   const st=S.settings,n=v=>String(v??'').replace('.',','),q=v=>{v=String(v??'');return /[;"\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const L=['#Flexregnskab;1','#navn;'+q(st.name),'#startdato;'+st.startDate,'#startsaldo;'+n(st.startFlex),'#feriedage;'+n(st.ferieDays),
-    '#normtid;'+(st.norm||[]).map(n).join(';'),'#pause6;'+n(st.p6),'#pausefra;'+n(st.pauseFrom??6),'#pause9;'+n(st.p9),'Dato;Ugedag;Mødt;Gået;Pause (min);Fravær;Kommentar;Systemsaldo;System faktisk'];
-  for(const iso of Object.keys(S.rows).sort()){const r=S.rows[iso];L.push([iso,WD[wdOf(iso)],r.start||'',r.end||'',r.pause??'',q(r.absence||''),q(r.comment||''),n(r.saldo),n(r.sysActual)].join(';'))}
+    '#normtid;'+(st.norm||[]).map(n).join(';'),'#pause6;'+n(st.p6),'#pausefra;'+n(st.pauseFrom??6),'#pause9;'+n(st.p9),'Dato;Ugedag;Mødt;Gået;Pause (min);Fravær;Kommentar;Systemsaldo;System faktisk;Syg (timer/tid)'];
+  for(const iso of Object.keys(S.rows).sort()){const r=S.rows[iso];L.push([iso,WD[wdOf(iso)],r.start||'',r.end||'',r.pause??'',q(r.absence||''),q(r.comment||''),n(r.saldo),n(r.sysActual),q(r.sick??'')].join(';'))}
   return '﻿'+L.join('\r\n')+'\r\n';
 }
 function parseCsv(text){
@@ -742,7 +745,7 @@ function parseCsv(text){
     else if(k==='pause6')st.p6=pnum(v[0])??DEF.p6;
     else if(k==='pausefra')st.pauseFrom=pnum(v[0])??DEF.pauseFrom;
     else if(k==='pause9')st.p9=pnum(v[0])??DEF.p9;}
-  const hdr=splitCsv(lines[hi],d),c=findCols(hdr),months={},ca=hdr.findIndex(h=>/system faktisk/i.test(h));
+  const hdr=splitCsv(lines[hi],d),c=findCols(hdr),months={},ca=hdr.findIndex(h=>/system faktisk/i.test(h)),cs=hdr.findIndex(h=>/^syg \(/i.test(h));
   if(c.date==null)return null;
   for(const l of lines.slice(hi+1)){if(!l.trim())continue;
     const p=splitCsv(l,d),iso=xDate(p[c.date]);if(!iso)continue;
@@ -753,6 +756,7 @@ function parseCsv(text){
     if(c.comment!=null&&p[c.comment])row.comment=p[c.comment];
     if(c.saldo!=null&&pnum(p[c.saldo])!=null)row.saldo=pnum(p[c.saldo]);
     if(ca>=0&&pnum(p[ca])!=null)row.sysActual=pnum(p[ca]);
+    if(cs>=0&&p[cs])row.sick=p[cs];
     if(Object.keys(row).length)(months[monthKey(iso)]=months[monthKey(iso)]||{})[iso]=row;}
   return{settings:normSettings(st),months};
 }
@@ -807,11 +811,18 @@ const FileSync={supported:'showOpenFilePicker' in window,handle:null,state:'none
 };
 
 /* ---------- calculation ---------- */
-function absClass(a){const k=String(a||'').trim().toLowerCase();if(!k)return'';
+function absClass(a){const k=String(a||'').trim().toLowerCase();if(!k||k==='syg delvis')return'';
   if(['ferie','feriefridag','vacation'].includes(k))return'ferie';
   if(['syg','sygdom','sick','sickness'].includes(k))return'syg';
   if(['flexfri','ukendt fravær','flex leave'].includes(k))return'flexfri';
   return'fri';}
+const isFeriefri=r=>/feriefri/i.test((r&&r.comment)||'')||/feriefri/i.test((r&&r.absence)||'');
+// Sick part of a working day: "Syg en del af dagen" with hours ("1,5") or a time span ("12:30-14:30"),
+// or a span in the note as imported from InterFlex ("Sygdom 12:48–14:35"). Returns hours and the span, if any.
+function sickOf(r){if(!r)return null;
+  const span=v=>{const m=/(\d{1,2})[:.](\d\d)\s*[–-]\s*(\d{1,2})[:.](\d\d)/.exec(v||'');if(!m)return null;const a=+m[1]*60+ +m[2],b=+m[3]*60+ +m[4];return b>a?{a,b,h:Math.round((b-a)/60*100)/100}:null};
+  if(r.absence==='Syg delvis'&&r.sick!=null&&r.sick!==''){const sp=span(String(r.sick));if(sp)return sp;const h=pnum(r.sick);return h>0?{h}:null}
+  const m=/syg(?:dom)?\s+(\d{1,2}[:.]\d\d\s*[–-]\s*\d{1,2}[:.]\d\d)/i.exec(r.comment||'');return m?span(m[1]):null;}
 let CALC=null,weekStart=mondayOf(todayISO()),viewYear=NOW_Y,builtWeek=null;
 // rows/st default to the user's own data; the InterFlex comparison passes its own (and keep=false leaves CALC alone).
 function compute(rows=S.rows,st=S.settings,keep=true){
@@ -832,7 +843,11 @@ function compute(rows=S.rows,st=S.settings,keep=true){
     const normDay=we?0:(pnum(st.norm&&st.norm[wd])??7.4);
     const norm=(c==='ferie'||c==='syg'||c==='fri'||hol)?0:normDay;
     const open=(fut||isToday)&&brutto==null&&c!=='flexfri';
-    let flex=open?0:netto-norm;
+    // Sick hours count towards flex, as in InterFlex. Sickness inside the day's span is already in netto,
+    // unless the pause swallowed it (netto equals the system's actual).
+    const sk=c?null:sickOf(r),sick=sk?sk.h:0;
+    const sickIn=!!(sk&&sk.a!=null&&s!=null&&e!=null&&sk.a>=s&&sk.b<=e&&!(r.sysActual!=null&&Math.abs(netto-r.sysActual)<0.015));
+    let flex=open?0:netto+(sickIn?0:sick)-norm;
     // The time system's own balance wins where it exists (past days only).
     const sys=r&&r.saldo!=null&&r.saldo!==''&&!fut&&!isToday?+r.saldo:null;
     if(!started&&iso===start){saldo=pnum(st.startFlex)||0;started=true;saldo+=flex;}
@@ -841,7 +856,7 @@ function compute(rows=S.rows,st=S.settings,keep=true){
     if(sys!=null&&iso===start&&started)saldo=sys;
     const iflxMiss=!!(r&&r.iflxMissing&&brutto==null);
     const missing=started&&!fut&&!isToday&&!we&&!c&&!hol&&brutto==null&&(sys==null||iflxMiss);
-    map[iso]={iso,wd,we,fut,isToday,r,s,e,brutto,autoP,manual,pause,netto,norm,flex,c,open,missing,iflxMiss,hol,sys,saldo:started?saldo:null};
+    map[iso]={iso,wd,we,fut,isToday,r,s,e,brutto,autoP,manual,pause,netto,norm,flex,c,sick,sickIn,open,missing,iflxMiss,hol,sys,saldo:started?saldo:null};
   }
   if(keep)CALC=map;return map;
 }
@@ -859,7 +874,8 @@ function buildWeek(){
       <div class="en"><span class="lbl-m">Gået</span><input type="time" data-k="end" aria-label="Gået ${WDL[i]}"></div>
       <div class="pa"><span class="lbl-m">Pause (min)</span><input inputmode="numeric" data-k="pause" class="n" aria-label="Pause i minutter ${WDL[i]}"></div>
       <div class="ab"><span class="lbl-m">Fravær</span><select data-k="absence" aria-label="Fravær ${WDL[i]}">${ABS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></div>
-      <div class="net r"></div><div class="flx r"></div><button class="ghost addw" type="button" data-open="${iso}">+ Registrér</button></div>`}).join('');
+      <div class="net r"></div><div class="flx r"></div><button class="ghost addw" type="button" data-open="${iso}">+ Registrér</button>
+      <div class="sk"><span>Syg</span><input data-k="sick" placeholder="fx 2,5 eller 12:30-15:00" aria-label="Syg en del af dagen ${WDL[i]}, timer eller fra-til"><small>timer eller fra–til. Tæller som syg på lønsedlen og som tid i flex.</small></div></div>`}).join('');
 }
 function refreshWeek(){
   if(builtWeek!==weekStart)buildWeek();
@@ -869,9 +885,9 @@ function refreshWeek(){
   let tn=0,tf=0,tnorm=0;
   for(let i=0;i<7;i++){
     const iso=addDays(weekStart,i),x=CALC[iso],el=$('d-'+iso),r=x.r||{};
-    el.className='day'+(x.we?' we':'')+(x.isToday?' today':'')+(x.c&&x.c!=='flexfri'?' abs':'')+(x.we&&!x.r&&!openDays.has(iso)&&!el.contains(act)?' fold':'');
+    el.className='day'+(r.absence==='Syg delvis'?' sickp':'')+(x.we?' we':'')+(x.isToday?' today':'')+(x.c&&x.c!=='flexfri'?' abs':'')+(x.we&&!x.r&&!openDays.has(iso)&&!el.contains(act)?' fold':'');
     for(const inp of el.querySelectorAll('[data-k]')){if(inp===act)continue;const k=inp.dataset.k;
-      const v=k==='pause'?(r.pause??''):k==='absence'?(ABS.some(o=>o[0]===r.absence)?r.absence:(r.absence?'Fri':'')):(r[k]||'');
+      const v=k==='sick'?String(r.sick??'').replace('.',','):k==='pause'?(r.pause??''):k==='absence'?(ABS.some(o=>o[0]===r.absence)?r.absence:(r.absence?'Fri':'')):(r[k]||'');
       if(inp.value!==String(v))inp.value=v;}
     el.querySelector('[data-k=pause]').placeholder=x.brutto!=null&&x.manual==null?String(x.autoP):'auto';
     el.querySelector('.net').innerHTML=x.brutto!=null?`<span class="net">${f2(x.netto)}</span>`:x.iflxMiss?'<span class="miss" title="InterFlex har ingen stempling denne dag (Absence without Leave)">mangler stempling</span>':x.missing?'<span class="miss">mangler</span>':'';
@@ -884,7 +900,7 @@ function refreshWeek(){
 }
 function renderStats(weekFlex){
   const st=S.settings,sal=saldoNow(),y=NOW_Y,yr=Object.values(CALC).filter(x=>x.iso.startsWith(y+'-'));
-  const fer=yr.filter(x=>x.c==='ferie'&&!x.we).length,ferLeft=(pnum(st.ferieDays)||0)-fer,miss=yr.filter(x=>x.missing).length;
+  const fer=yr.filter(x=>x.c==='ferie'&&!x.we&&!isFeriefri(x.r)).length,ferLeft=(pnum(st.ferieDays)||0)-fer,miss=yr.filter(x=>x.missing).length;
   $('stats').innerHTML=`<div class="stat lead"><span class="label">Flexsaldo</span><span class="v ${sgn(sal)}">${sal==null?'–':fs(sal)}</span><span class="s">${sal==null?'Regnskabet starter '+st.startDate:`timer · ${hm(sal||0)} t:m`}${miss?` · <span class="neg">${miss} ${miss===1?'dag':'dage'} mangler</span>`:''}</span></div>`+
     `<div class="stat"><span class="label">Denne uge</span><span class="v ${sgn(weekFlex)}">${fs(weekFlex)}</span><span class="s">timer flex</span></div>`+
     `<div class="stat"><span class="label">Ferie tilbage</span><span class="v">${String(ferLeft).replace('.',',')}</span><span class="s">af ${String(pnum(st.ferieDays)||0).replace('.',',')} dage i ${y}</span></div>`;
@@ -905,7 +921,7 @@ async function stamp(k){const t=todayISO(),n=new Date(),v=`${pad(n.getHours())}:
   await saveDay(t,{...(S.rows[t]||{}),[k]:v});toast(k==='start'?`Mødt ind ${v}`:`Gået hjem ${v}`);}
 async function saveDay(iso,row){
   if(row.start||row.end||row.absence)delete row.iflxMissing;   // the user has filled the day in
-  const clean={};for(const k of['start','end','pause','absence','comment','saldo','sysActual','sysNorm','iflxMissing'])if(row[k]!=null&&row[k]!=='')clean[k]=row[k];
+  const clean={};for(const k of['start','end','pause','absence','sick','comment','saldo','sysActual','sysNorm','iflxMissing'])if(row[k]!=null&&row[k]!=='')clean[k]=row[k];
   const key=monthKey(iso),rows={...(S.months[key]||{})};
   if(Object.keys(clean).length)rows[iso]=clean;else delete rows[iso];
   await Store.saveMonth(key,rows);
@@ -936,7 +952,8 @@ function payDays(){
 }
 function payType(x){const r=x.r||{};
   if(x.iflxMiss)return['Mangler stempling','syg'];
-  if(x.c==='ferie')return[r.comment&&/feriefri/i.test(r.comment)?'Feriefridag':'Ferie','ferie'];
+  if(x.c==='ferie')return[isFeriefri(r)?'Feriefridag':'Ferie','ferie'];
+  if(x.sick)return[`Syg ${f2(x.sick)} t`,'syg'];
   if(x.c==='syg')return['Syg','syg'];if(x.c==='flexfri')return['Flexfri','flex'];
   if(x.c==='fri')return[r.comment||'Fri','fri'];if(x.hol)return[x.hol,'fri'];
   if(x.missing)return['Mangler','syg'];return['',''];}
@@ -1019,14 +1036,13 @@ function parseSlip(lines){
     ferieRest:m(/\|\s*Ferie rest\s+([\d.,]+-?)\s*\|/),feriefri:m(/\|\s*Feriefri\s+([\d.,]+-?)\s*\|/),
     afs:m(/\|\s*Afs\. saldi\s+([\d.,]+-?)\s*\|/),senior:m(/^\|\s*Seniorfridage\s+([\d.,]+-?)\s*\|/m),uden:m(/\|\s*Ferie uden løn\s+([\d.,]+-?)\s*\|/)};
 }
-const isFeriefri=r=>/feriefri/i.test((r&&r.comment)||'')||/feriefri/i.test((r&&r.absence)||'');
 // The app's own figures for any date range.
 function appPeriod(start,end){
   const ys=[+start.slice(0,4),+end.slice(0,4)];
   if(!CALC||!CALC[addDays(start,-1)]||!CALC[end]){PAY_YEARS=[ys[0]-(start.slice(5,7)==='01'?1:0),ys[1]];compute()}
   const st=S.settings,a={arb:0,flex:0,syg:0,feriefri:0,ferie:0,betalt:0,miss:0,open:0,fmd:0};
   for(let iso=start;iso<=end;iso=addDays(iso,1)){const x=CALC[iso];if(!x)continue;const r=x.r||{};
-    a.arb+=x.netto;if(!x.open&&x.saldo!=null)a.flex+=x.flex;if(x.open)a.open++;if(x.missing)a.miss++;
+    a.arb+=x.netto-(x.sickIn?x.sick:0);a.syg+=x.sick;if(!x.open&&x.saldo!=null)a.flex+=x.flex;if(x.open)a.open++;if(x.missing)a.miss++;
     if(x.we||x.hol)continue;
     const nd=pnum(st.norm&&st.norm[x.wd])??7.4;
     if(x.c==='syg')a.syg+=Math.max(0,nd-x.netto);
